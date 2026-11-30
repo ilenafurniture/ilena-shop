@@ -53,6 +53,7 @@ $paymentType = strtolower((string)($invoiceMid['payment_type'] ?? ''));
             <div class="w-100">
                 <p class="fw-bold mb-0"><?= $isEnglish ? 'ISSUED BY' : 'DITERBITKAN ATAS NAMA'; ?></p>
                 <p class="mb-0"><?= $isEnglish ? 'Seller' : 'Penjual'; ?> : <b>Ilena Furniture</b></p>
+                <p class="mb-0"><?= $isEnglish ? 'Order number' : 'No. pesanan'; ?>: <?= esc($transaksi['id_midtrans'] ?? '—'); ?></p>
             </div>
             <div class="w-100">
                 <p class="fw-bold mb-0"><?= $isEnglish ? 'BILL TO' : 'PENERIMA'; ?></p>
@@ -279,6 +280,8 @@ $paymentType = strtolower((string)($invoiceMid['payment_type'] ?? ''));
                 <p class="mb-0 fw-bold"><?= esc($courierDisplay); ?></p>
                 <?php $trackingNumber = trim((string)($transaksi['resi'] ?? '')); ?>
                 <?php if (!$courierPending && $trackingNumber !== '' && strcasecmp($trackingNumber, 'Menunggu pengiriman') !== 0): ?><p class="mb-0"><?= $isEnglish ? 'Tracking number' : 'No. resi'; ?>: <strong><?= esc($trackingNumber); ?></strong></p><?php endif; ?>
+                <?php $shipmentLetterNumber = trim((string)($invoiceCourier['nomor_surat_jalan'] ?? '')); ?>
+                <?php if ($shipmentLetterNumber !== ''): ?><p class="mb-0"><?= $isEnglish ? 'Delivery note number' : 'No. surat jalan'; ?>: <strong><?= esc($shipmentLetterNumber); ?></strong></p><?php endif; ?>
             </div>
             <div class="w-100">
                 <p class="mb-0 text-black-50"><?= $isEnglish ? 'Payment method' : 'Metode Pembayaran'; ?></p>

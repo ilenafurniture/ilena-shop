@@ -2732,8 +2732,9 @@ class AdminController extends BaseController
         $nama = trim((string) $this->request->getPost('nama'));
         $deskripsi = trim((string) $this->request->getPost('deskripsi'));
         $resi = trim((string) $this->request->getPost('resi'));
+        $nomorSuratJalan = trim((string) $this->request->getPost('nomor_surat_jalan'));
         $idMid = trim((string) $this->request->getPost('idMid'));
-        if ($nama === '' || mb_strlen($nama) > 80 || $deskripsi === '' || mb_strlen($deskripsi) > 80 || $resi === '' || mb_strlen($resi) > 100 || $idMid === '') {
+        if ($nama === '' || mb_strlen($nama) > 80 || $deskripsi === '' || mb_strlen($deskripsi) > 80 || $resi === '' || mb_strlen($resi) > 100 || mb_strlen($nomorSuratJalan) > 100 || $idMid === '') {
             return redirect()->to('/admin/order/online')->with('msg', 'Pilih ekspedisi dan layanan, lalu isi nomor resi dengan benar.');
         }
         $db=db_connect(); $db->transBegin();
@@ -2758,6 +2759,11 @@ class AdminController extends BaseController
             $nama,
             $deskripsi
         );
+        if ($nomorSuratJalan === '') {
+            unset($courierSnapshot['nomor_surat_jalan']);
+        } else {
+            $courierSnapshot['nomor_surat_jalan'] = $nomorSuratJalan;
+        }
         $sameShipment = (string) ($order['status'] ?? '') === 'Dikirim'
             && hash_equals(trim((string) ($order['resi'] ?? '')), $resi)
             && strcasecmp(trim((string) ($previousCourier['nama'] ?? '')), $nama) === 0

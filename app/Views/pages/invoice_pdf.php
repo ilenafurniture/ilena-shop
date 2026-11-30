@@ -152,7 +152,7 @@ if (is_file($logoPath ?? '')) {
 </tr></table>
 
 <table class="parties"><tr>
-    <td><p class="eyebrow"><?= $isEnglish ? 'Seller' : 'Penjual'; ?></p><p><strong>Ilena Furniture</strong></p><p class="muted"><?= $isEnglish ? 'Official Ilena Furniture order invoice' : 'Invoice resmi pesanan Ilena Furniture'; ?></p></td>
+    <td><p class="eyebrow"><?= $isEnglish ? 'Seller' : 'Penjual'; ?></p><p><strong>Ilena Furniture</strong></p><p class="muted"><?= $isEnglish ? 'Official Ilena Furniture order invoice' : 'Invoice resmi pesanan Ilena Furniture'; ?></p><p class="muted"><?= $isEnglish ? 'Order number' : 'No. pesanan'; ?>: <strong><?= esc($transaksi['id_midtrans'] ?? '—') ?></strong></p></td>
     <td><p class="eyebrow"><?= $isEnglish ? 'Buyer information' : 'Informasi pembeli'; ?></p><p><strong><?= esc($transaksi['nama'] ?? '—') ?></strong></p>
         <?php if (!empty($transaksi['email'])): ?><p><?= esc($transaksi['email']) ?></p><?php endif; ?>
         <?php if (!empty($transaksi['nohp'])): ?><p><?= esc($transaksi['nohp']) ?></p><?php endif; ?>
@@ -191,6 +191,7 @@ if (is_file($logoPath ?? '')) {
     <td><p class="eyebrow"><?= $isEnglish ? 'Shipping' : 'Pengiriman'; ?></p><p><strong><?= esc($courierLabel) ?></strong></p>
         <p class="muted"><?= $isEnglish ? 'Order status' : 'Status pesanan'; ?>: <?= esc($statusDisplay ?: ($isEnglish ? 'Unavailable' : 'Tidak tersedia')) ?></p>
         <?php $tracking = trim((string)($transaksi['resi'] ?? '')); if ($tracking !== '' && strcasecmp($tracking, 'Menunggu pengiriman') !== 0): ?><p class="muted"><?= $isEnglish ? 'Tracking number' : 'Nomor resi'; ?>: <?= esc($tracking) ?></p><?php endif; ?>
+        <?php $shipmentLetterNumber = trim((string)($courier['nomor_surat_jalan'] ?? '')); if ($shipmentLetterNumber !== ''): ?><p class="muted"><?= $isEnglish ? 'Delivery note number' : 'No. surat jalan'; ?>: <?= esc($shipmentLetterNumber) ?></p><?php endif; ?>
     </td>
     <td><p class="eyebrow"><?= $isEnglish ? 'Payment' : 'Pembayaran'; ?></p><p><strong><?= esc($paymentLabel) ?></strong></p>
         <?php if ($paymentReference !== ''): ?><p class="muted"><?= $isEnglish ? 'Virtual account number' : 'Nomor VA'; ?>: <?= esc($paymentReference) ?></p><?php endif; ?>
