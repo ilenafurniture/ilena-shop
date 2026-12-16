@@ -5,6 +5,9 @@
 $fmt = fn($n)=>number_format((int)$n);
 $delta = function($now,$prev){ $d=(int)$now-(int)$prev; $sign=$d>0?'+':($d<0?'-':'±'); return [$d,$sign]; };
 $percent = function($now,$prev){ if((int)$prev===0) return '—'; $p=(($now-$prev)/max(1,$prev))*100; return ($p>0?'+':'').number_format($p,1).' %'; };
+$traffic = $trafficReport ?? ['summary'=>[], 'daily'=>[], 'topClicks'=>[], 'sources'=>[], 'devices'=>[], 'recentActivity'=>[], 'topPages'=>[], 'recentVisits'=>[]];
+$trafficSummary = $traffic['summary'];
+$durationLabel = static function ($seconds): string { $seconds = max(0, (int) $seconds); return $seconds >= 3600 ? floor($seconds / 3600) . 'j ' . floor(($seconds % 3600) / 60) . 'm' : ($seconds >= 60 ? floor($seconds / 60) . 'm ' . ($seconds % 60) . 'd' : $seconds . 'd'); };
 ?>
 
 <style>
@@ -301,6 +304,8 @@ tbody tr:hover {
     align-items: center;
     flex-wrap: wrap
 }
+.traffic-section{display:grid;gap:12px}.traffic-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap}.traffic-heading h2{margin:0;font-size:17px;font-weight:750}.traffic-heading p{margin:0;color:var(--muted);font-size:12px}.traffic-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.traffic-kpi{padding:14px;border:1px solid var(--stroke);border-radius:10px;background:#fff}.traffic-kpi span{display:block;color:var(--muted);font-size:11px}.traffic-kpi strong{display:block;margin-top:5px;font-size:22px;line-height:1.2}.traffic-kpi small{display:block;margin-top:4px;color:var(--muted);font-size:10px}.traffic-tables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.traffic-tables .card{min-width:0}.traffic-table{width:100%;border-collapse:collapse;font-size:11px}.traffic-table th,.traffic-table td{padding:8px 7px;border-bottom:1px solid var(--stroke);text-align:left;vertical-align:top;overflow-wrap:anywhere}.traffic-table th{color:var(--muted);font-size:10px;font-weight:700}.traffic-scroll{max-height:420px;overflow:auto}.traffic-empty{text-align:center;color:var(--muted);padding:18px!important}.traffic-note{color:var(--muted);font-size:11px;line-height:1.5}
+@media(max-width:760px){.traffic-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.traffic-tables{grid-template-columns:1fr}}
 </style>
 
 <div class="container-page ana">
@@ -320,6 +325,7 @@ tbody tr:hover {
 
     <!-- FILTERS -->
     <form method="get" class="toolbar" id="filterForm">
+        <input type="hidden" name="period" id="periodField" value="<?= esc($opt['period'] ?? 'custom', 'attr') ?>">
         <div class="grid grid-12">
             <div class="col-6">
                 <label>Dari tanggal</label>
@@ -356,6 +362,7 @@ tbody tr:hover {
                 CSV</a>
             <a class="btn secondary" href="<?= site_url('analytics/exportPdf?'.http_build_query($opt)) ?>">Export
                 PDF</a>
+            <a class="btn secondary" href="<?= site_url('analytics/exportExcel?'.http_build_query($opt)) ?>">Unduh Excel</a>
             <button type="button" id="btnRefresh" class="btn secondary">Refresh Sekarang</button>
             <span id="lastRefresh" class="sub" style="margin-left:6px"></span>
         </div>
@@ -363,9 +370,9 @@ tbody tr:hover {
         <div class="quick-range" style="margin-top:8px">
             <span class="sub" style="margin-right:2px">Quick Range:</span>
             <button type="button" class="pill" data-days="7">7 hari</button>
-            <button type="button" class="pill" data-days="14">14 hari</button>
-            <button type="button" class="pill" data-days="21">21 hari</button>
             <button type="button" class="pill" data-days="30">30 hari</button>
+            <button type="button" class="pill" data-days="90">90 hari</button>
+            <span class="sub">Rentang tanggal khusus: ubah tanggal lalu Terapkan Filter.</span>
         </div>
     </form>
 
@@ -428,9 +435,58 @@ tbody tr:hover {
 
     <!-- CHART -->
     <div class="card chart-card">
-        <div class="h3">Trend Harian</div>
+        <div class="h3">Tren log Traffic lama</div>
+        <p class="traffic-note">Grafik historis dari pencatatan sebelumnya tetap tersedia untuk menjaga kesinambungan data.</p>
         <canvas id="chartDaily"></canvas>
     </div>
+
+    <section class="traffic-section" aria-labelledby="traffic-report-title">
+        <div class="traffic-heading"><div><h2 id="traffic-report-title">Laporan Traffic</h2><p>Data sesi dan interaksi baru tercatat mulai penerapan fitur analytics ini.</p></div><p><?= esc($opt['start']) ?> – <?= esc($opt['end']) ?></p></div>
+        <div class="traffic-kpis">
+            <div class="traffic-kpi"><span>Pageviews</span><strong><?= $fmt($trafficSummary['pageviews'] ?? 0) ?></strong><small>Halaman yang dibuka</small></div>
+            <div class="traffic-kpi"><span>Pengunjung unik</span><strong><?= $fmt($trafficSummary['unique_visitors'] ?? 0) ?></strong><small>Peramban unik, dipseudonimkan</small></div>
+            <div class="traffic-kpi"><span>Rata-rata durasi sesi</span><strong><?= esc($durationLabel($trafficSummary['average_duration'] ?? 0)) ?></strong><small>Per sesi pada periode</small></div>
+            <div class="traffic-kpi"><span>Kunjungan hari ini</span><strong><?= $fmt($trafficSummary['today_visits'] ?? 0) ?></strong><small>Sesi yang dimulai hari ini</small></div>
+        </div>
+        <div class="traffic-kpis">
+            <div class="traffic-kpi"><span>Jumlah sesi</span><strong><?= $fmt($trafficSummary['sessions'] ?? 0) ?></strong></div>
+            <div class="traffic-kpi"><span>Klik WhatsApp</span><strong><?= $fmt($trafficSummary['whatsapp_clicks'] ?? 0) ?></strong></div>
+            <div class="traffic-kpi"><span>Klik tautan eksternal</span><strong><?= $fmt($trafficSummary['external_clicks'] ?? 0) ?></strong></div>
+            <div class="traffic-kpi"><span>Klik telepon / email</span><strong><?= $fmt(($trafficSummary['phone_clicks'] ?? 0) + ($trafficSummary['email_clicks'] ?? 0)) ?></strong><small>Telepon <?= $fmt($trafficSummary['phone_clicks'] ?? 0) ?> · Email <?= $fmt($trafficSummary['email_clicks'] ?? 0) ?></small></div>
+            <div class="traffic-kpi"><span>Sesi berinteraksi</span><strong><?= $fmt($trafficSummary['engaged_sessions'] ?? 0) ?></strong></div>
+            <div class="traffic-kpi"><span>Engagement</span><strong><?= number_format((float) ($trafficSummary['engagement_rate'] ?? 0), 1, ',', '.') ?>%</strong><small>Sesi dengan interaksi atau durasi ≥10 detik</small></div>
+        </div>
+        <div class="traffic-tables">
+            <div class="card"><div class="h3">Tren harian</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Tanggal</th><th>Pageviews</th><th>Pengunjung</th><th>Klik CTA</th></tr></thead><tbody>
+                <?php foreach ($traffic['daily'] as $row): ?><tr><td><?= esc($row['date']) ?></td><td><?= $fmt($row['pageviews']) ?></td><td><?= $fmt($row['visitors']) ?></td><td><?= $fmt($row['cta_clicks']) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['daily']): ?><tr><td colspan="4" class="traffic-empty">Belum ada data pada periode ini.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card"><div class="h3">Tujuan klik teratas</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Jenis</th><th>Tujuan</th><th>Klik</th><th>Pengunjung</th></tr></thead><tbody>
+                <?php foreach ($traffic['topClicks'] as $row): ?><tr><td><?= esc(['whatsapp'=>'WhatsApp','external'=>'Tautan eksternal','phone'=>'Telepon','email'=>'Email'][$row['event_type']] ?? $row['event_type']) ?></td><td><?= esc($row['destination'] ?: '—') ?></td><td><?= $fmt($row['clicks']) ?></td><td><?= $fmt($row['visitors']) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['topClicks']): ?><tr><td colspan="4" class="traffic-empty">Belum ada klik CTA tercatat.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card"><div class="h3">Sumber kunjungan</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Sumber / referrer</th><th>Sesi</th><th>Pengunjung</th></tr></thead><tbody>
+                <?php foreach ($traffic['sources'] as $row): ?><tr><td><?= esc($row['source'] ?: 'Direct') ?></td><td><?= $fmt($row['sessions']) ?></td><td><?= $fmt($row['visitors']) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['sources']): ?><tr><td colspan="3" class="traffic-empty">Belum ada sumber kunjungan.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card"><div class="h3">Perangkat</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Jenis perangkat</th><th>Sesi</th><th>Pengunjung</th></tr></thead><tbody>
+                <?php foreach ($traffic['devices'] as $row): ?><tr><td><?= esc(ucfirst($row['device'])) ?></td><td><?= $fmt($row['sessions']) ?></td><td><?= $fmt($row['visitors']) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['devices']): ?><tr><td colspan="3" class="traffic-empty">Belum ada data perangkat.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card"><div class="h3">Halaman teratas</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Halaman</th><th>Pageviews</th><th>Pengunjung</th></tr></thead><tbody>
+                <?php foreach ($traffic['topPages'] as $row): ?><tr><td><?= esc($row['path'] ?: '/') ?></td><td><?= $fmt($row['pageviews']) ?></td><td><?= $fmt($row['visitors']) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['topPages']): ?><tr><td colspan="3" class="traffic-empty">Belum ada pageview tercatat.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card"><div class="h3">Kunjungan terbaru</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Waktu</th><th>Halaman</th><th>Sumber</th><th>Perangkat</th></tr></thead><tbody>
+                <?php foreach ($traffic['recentVisits'] as $row): ?><tr><td><?= esc($row['occurred_at']) ?></td><td><?= esc($row['path']) ?></td><td><?= esc($row['source'] ?? 'Direct') ?></td><td><?= esc(ucfirst($row['device'])) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['recentVisits']): ?><tr><td colspan="4" class="traffic-empty">Belum ada kunjungan terbaru.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+            <div class="card" style="grid-column:1/-1"><div class="h3">Aktivitas terbaru</div><div class="traffic-scroll"><table class="traffic-table"><thead><tr><th>Waktu</th><th>Aktivitas</th><th>Halaman</th><th>Tujuan</th><th>Perangkat</th></tr></thead><tbody>
+                <?php foreach ($traffic['recentActivity'] as $row): ?><tr><td><?= esc($row['occurred_at']) ?></td><td><?= esc(['pageview'=>'Melihat halaman','whatsapp'=>'Klik WhatsApp','external'=>'Klik tautan eksternal','phone'=>'Klik telepon','email'=>'Klik email'][$row['event_type']] ?? $row['event_type']) ?></td><td><?= esc($row['path']) ?></td><td><?= esc($row['destination'] ?: '—') ?></td><td><?= esc(ucfirst($row['device'])) ?></td></tr><?php endforeach; ?>
+                <?php if (!$traffic['recentActivity']): ?><tr><td colspan="5" class="traffic-empty">Belum ada aktivitas tercatat.</td></tr><?php endif; ?>
+            </tbody></table></div></div>
+        </div>
+    </section>
 
     <!-- TOP PATHS -->
     <div class="two-col">
@@ -712,10 +768,11 @@ tbody tr:hover {
         const end = new Date();
         const start = new Date();
         start.setDate(end.getDate() - (days - 1));
-        const toYMD = d => d.toISOString().slice(0, 10);
+        const toYMD = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         const f = qs('#filterForm');
         f.querySelector('[name="start"]').value = toYMD(start);
         f.querySelector('[name="end"]').value = toYMD(end);
+        f.querySelector('[name="period"]').value = String(days);
     }
 
     function updatePillActive(days) {
@@ -726,7 +783,12 @@ tbody tr:hover {
         const d = Number(p.dataset.days || 0);
         setDateRangeByDays(d);
         updatePillActive(d);
-        fetchLiveAndRender();
+        qs('#filterForm').requestSubmit();
+    }));
+
+    ['start','end'].forEach(name => qs(`#filterForm [name="${name}"]`)?.addEventListener('change', () => {
+        qs('#periodField').value = 'custom';
+        updatePillActive('');
     }));
 
     // Set aktif otomatis sesuai rentang saat ini
@@ -736,14 +798,14 @@ tbody tr:hover {
             const sd = new Date(f.start + 'T00:00:00'),
                 ed = new Date(f.end + 'T00:00:00');
             const diff = Math.round((ed - sd) / 86400000) + 1;
-            const preset = [7, 14, 21, 30].find(d => d === diff);
-            if (preset) updatePillActive(preset);
+            const preset = [7, 30, 90].find(d => d === diff);
+            if (preset && String(<?= json_encode((string) ($opt['period'] ?? 'custom')) ?>) === String(preset)) updatePillActive(preset);
         }
     })();
 
     // Actions
     const btn = qs('#btnRefresh');
-    if (btn) btn.addEventListener('click', fetchLiveAndRender);
+    if (btn) btn.addEventListener('click', () => window.location.reload());
 
     // First load & auto refresh tiap 30 dtk
     fetchLiveAndRender();

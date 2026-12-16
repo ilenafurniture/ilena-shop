@@ -47,6 +47,12 @@ class Track extends BaseController
             // diamkan saja agar endpoint selalu cepat
         }
 
+        // Enhanced metrics are additive; an unapplied optional migration must
+        // never turn the existing public tracking endpoint into a 500.
+        try {
+            (new \App\Services\TrafficAnalyticsService())->record($json, $ip, $ua);
+        } catch (\Throwable $e) { /* Optional analytics failure must not affect storefront requests. */ }
+
         return $this->response->setStatusCode(204);
     }
 

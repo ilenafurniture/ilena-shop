@@ -5,6 +5,8 @@ use App\Controllers\BaseController;
 use App\Models\M_Tracking;
 use App\Services\AnalyticsCsvSanitizer;
 use App\Services\AnalyticsOptions;
+use App\Services\TrafficAnalyticsService;
+use App\Services\AnalyticsExcelExport;
 use Dompdf\Dompdf;
 
 class Analytics extends BaseController
@@ -15,8 +17,18 @@ class Analytics extends BaseController
      */
     private function parseOpts(bool $live = false): array
     {
-        $defaultEnd = $live ? date('Y-m-d') : date('Y-m-t');
-        return AnalyticsOptions::normalize($this->request->getGet() ?? [], $defaultEnd);
+        $query = $this->request->getGet() ?? [];
+        $period = is_string($query['period'] ?? null) ? $query['period'] : ((isset($query['start']) || isset($query['end'])) ? 'custom' : '30');
+        if (in_array($period, ['7', '30', '90'], true)) {
+            $end = date('Y-m-d');
+            $query['start'] = date('Y-m-d', strtotime($end . ' -' . ((int) $period - 1) . ' days'));
+            $query['end'] = $end;
+        } else {
+            $period = 'custom';
+        }
+        $opt = AnalyticsOptions::normalize($query, date('Y-m-d'));
+        $opt['period'] = $period;
+        return $opt;
     }
 
     /**
@@ -63,6 +75,7 @@ class Analytics extends BaseController
             'blacklist'   => $m->getBlacklist(),
             // kirim ke view
             'onlineNow'   => $onlineNow,
+            'trafficReport' => (new TrafficAnalyticsService())->report($opt),
         ]);
     }
 
@@ -103,6 +116,37 @@ class Analytics extends BaseController
             'dailyPrev'    => $dailyPrev,
             'onlineNow'  => $onlineNow ?? null,
         ]);
+    }
+
+    /** Excel workbook for the same bounded date range shown in the report. */
+    public function exportExcel()
+    {
+        $opt = $this->parseOpts();
+        $report = (new TrafficAnalyticsService())->report($opt);
+        $summary = $report['summary'];
+        $sheets = [
+            'Ringkasan' => [
+                ['Metrik', 'Nilai'],
+                ['Pageviews', $summary['pageviews']], ['Pengunjung unik', $summary['unique_visitors']],
+                ['Rata-rata durasi (detik)', $summary['average_duration']], ['Kunjungan hari ini', $summary['today_visits']],
+                ['Sesi', $summary['sessions']], ['Klik WhatsApp', $summary['whatsapp_clicks']],
+                ['Klik tautan eksternal', $summary['external_clicks']], ['Klik telepon', $summary['phone_clicks']],
+                ['Klik email', $summary['email_clicks']], ['Sesi berinteraksi', $summary['engaged_sessions']],
+                ['Engagement (%)', $summary['engagement_rate']],
+            ],
+            'Tren harian' => array_merge([['Tanggal', 'Pageviews', 'Pengunjung', 'Klik CTA']], array_map(static fn ($r) => [$r['date'], $r['pageviews'], $r['visitors'], $r['cta_clicks']], $report['daily'])),
+            'Halaman teratas' => array_merge([['Halaman', 'Pageviews', 'Pengunjung']], array_map(static fn ($r) => [$r['path'], $r['pageviews'], $r['visitors']], $report['topPages'])),
+            'Tujuan klik' => array_merge([['Jenis klik', 'Tujuan', 'Jumlah klik', 'Pengunjung']], array_map(static fn ($r) => [$r['event_type'], $r['destination'], $r['clicks'], $r['visitors']], $report['topClicks'])),
+            'Sumber' => array_merge([['Sumber', 'Sesi', 'Pengunjung']], array_map(static fn ($r) => [$r['source'], $r['sessions'], $r['visitors']], $report['sources'])),
+            'Perangkat' => array_merge([['Perangkat', 'Sesi', 'Pengunjung']], array_map(static fn ($r) => [$r['device'], $r['sessions'], $r['visitors']], $report['devices'])),
+            'Aktivitas terbaru' => array_merge([['Waktu', 'Aktivitas', 'Halaman', 'Tujuan', 'Perangkat']], array_map(static fn ($r) => [$r['occurred_at'], $r['event_type'], $r['path'], $r['destination'], $r['device']], $report['recentActivity'])),
+            'Kunjungan terbaru' => array_merge([['Waktu', 'Halaman', 'Sumber', 'Perangkat']], array_map(static fn ($r) => [$r['occurred_at'], $r['path'], $r['source'] ?? 'Direct', $r['device']], $report['recentVisits'])),
+        ];
+        $filename = 'ilena-traffic-' . $opt['start'] . '-sampai-' . $opt['end'] . '.xlsx';
+        $bytes = (new AnalyticsExcelExport())->build($sheets);
+        return $this->response->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($bytes);
     }
 
 

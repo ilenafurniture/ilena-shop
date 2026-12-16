@@ -532,20 +532,56 @@ $layoutPageSlug = preg_replace('/[^a-z0-9-]+/', '-', $layoutPageSegments[0] ?? '
     <script>
     (() => {
         // abaikan halaman admin atau bot
-        const isAdmin = location.pathname.startsWith('/admin');
+        const isAdmin = location.pathname.startsWith('/admin')
+            || location.pathname === '/analytics'
+            || location.pathname.startsWith('/analytics/');
         if (isAdmin) return;
         // kamu juga bisa nambah pengecualian lain kalau perlu
 
         // catat start time
         const t0 = Date.now();
+        const randomId = () => {
+            if (window.crypto?.getRandomValues) {
+                const bytes = new Uint8Array(16);
+                crypto.getRandomValues(bytes);
+                return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+            }
+            return Array.from({length: 32}, () => Math.floor(Math.random() * 16).toString(16)).join('');
+        };
+        const readOrCreate = (storage, key) => {
+            try {
+                let value = storage.getItem(key) || '';
+                if (!/^[a-f0-9]{32}$/.test(value)) {
+                    value = randomId();
+                    storage.setItem(key, value);
+                }
+                return value;
+            } catch (_) { return randomId(); }
+        };
+        const visitorId = readOrCreate(localStorage, 'ilena_traffic_visitor');
+        let sessionId = readOrCreate(localStorage, 'ilena_traffic_session');
+        let lastActivity = 0;
+        try { lastActivity = Number(localStorage.getItem('ilena_traffic_last_activity')) || 0; } catch (_) {}
+        if (lastActivity && Date.now() - lastActivity > 30 * 60 * 1000) {
+            sessionId = randomId();
+            try { localStorage.setItem('ilena_traffic_session', sessionId); } catch (_) {}
+        }
+        const viewId = randomId();
+        const touchSession = () => {
+            try { localStorage.setItem('ilena_traffic_last_activity', String(Date.now())); } catch (_) {}
+        };
 
         // data dasar
         const payload = {
             path: location.pathname || '/',
             ref: document.referrer || '',
+            referrer: document.referrer || '',
             ua: navigator.userAgent || '',
             w: screen.width,
             h: screen.height,
+            session_id: sessionId,
+            visitor_id: visitorId,
+            view_id: viewId,
         };
 
         // fungsi kirim pakai Beacon (aman saat halaman ditutup)
@@ -577,6 +613,27 @@ $layoutPageSlug = preg_replace('/[^a-z0-9-]+/', '-', $layoutPageSegments[0] ?? '
             durasi: 0,
             event: 'pv'
         });
+        touchSession();
+
+        // Catat CTA keluar satu kali per klik; query/hash sengaja dibuang di server.
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href]');
+            if (!link) return;
+            const href = link.href || '';
+            let type = '';
+            if (/^tel:/i.test(href)) type = 'phone';
+            else if (/^mailto:/i.test(href)) type = 'email';
+            else {
+                try {
+                    const url = new URL(href, location.href);
+                    if (/(^|\.)wa\.me$|whatsapp\.com$/i.test(url.hostname)) type = 'whatsapp';
+                    else if (url.origin !== location.origin) type = 'external';
+                } catch (_) {}
+            }
+            if (!type) return;
+            touchSession();
+            sendBeacon({event: type, event_id: randomId(), destination: href});
+        }, {capture: true, passive: true});
 
         // heartbeat tiap 15 detik agar durasi “real”
         let timer = setInterval(() => {
@@ -585,6 +642,7 @@ $layoutPageSlug = preg_replace('/[^a-z0-9-]+/', '-', $layoutPageSegments[0] ?? '
                 durasi: dur,
                 event: 'hb'
             });
+            touchSession();
         }, 15000);
 
         // saat akan keluar halaman, kirim durasi final
@@ -595,6 +653,7 @@ $layoutPageSlug = preg_replace('/[^a-z0-9-]+/', '-', $layoutPageSegments[0] ?? '
                 durasi: dur,
                 event: 'leave'
             });
+            touchSession();
         });
     })();
     </script>
