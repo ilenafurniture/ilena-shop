@@ -97,6 +97,13 @@ jobs:
         require '/mine/ilenafurniture.com/spark';
         PHP
           "$PHP_BIN" "$spark_cli" migrate
+          echo "[deploy] verify traffic analytics migration was registered"
+          migration_status="$("$PHP_BIN" "$spark_cli" migrate:status)"
+          printf '%s\n' "$migration_status"
+          printf '%s\n' "$migration_status" | grep -F 'CreateTrafficAnalyticsTables' >/dev/null || {
+            echo "ERROR: traffic analytics migration is not recorded as applied."
+            exit 1
+          }
 
           echo "[deploy] restart Kak Wawa chat worker to load deployed code"
           sudo -n /usr/bin/systemctl restart ilena-chat-worker.service

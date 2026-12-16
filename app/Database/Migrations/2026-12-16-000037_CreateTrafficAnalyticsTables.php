@@ -26,7 +26,7 @@ final class CreateTrafficAnalyticsTables extends Migration
             $this->forge->addKey('last_seen');
             $this->forge->addKey('visitor_hash');
             $this->forge->addKey('ip');
-            $this->forge->createTable('traffic_analytics_sessions', true, ['ENGINE' => 'InnoDB', 'DEFAULT CHARSET' => 'utf8mb4']);
+            $this->forge->createTable('traffic_analytics_sessions', true, ['ENGINE' => 'InnoDB', 'DEFAULT CHARSET' => 'utf8mb4', 'COLLATE' => 'utf8mb4_unicode_ci']);
         }
 
         if (! $this->db->tableExists('traffic_analytics_events')) {
@@ -49,7 +49,7 @@ final class CreateTrafficAnalyticsTables extends Migration
             $this->forge->addKey(['session_id', 'occurred_at']);
             $this->forge->addKey(['visitor_hash', 'occurred_at']);
             $this->forge->addKey(['path', 'occurred_at']);
-            $this->forge->createTable('traffic_analytics_events', true, ['ENGINE' => 'InnoDB', 'DEFAULT CHARSET' => 'utf8mb4']);
+            $this->forge->createTable('traffic_analytics_events', true, ['ENGINE' => 'InnoDB', 'DEFAULT CHARSET' => 'utf8mb4', 'COLLATE' => 'utf8mb4_unicode_ci']);
         }
     }
 
