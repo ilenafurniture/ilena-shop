@@ -6,7 +6,7 @@ namespace App\Services;
 final class QrLandingPageService
 {
     private const SETTING_KEY = 'qr_find_us_landing_page';
-    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v1';
+    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v2';
 
     public function get(): array
     {
@@ -24,7 +24,15 @@ final class QrLandingPageService
                 $row = $db->table('app_settings')->select('setting_value')
                     ->where('setting_key', self::SETTING_KEY)->get()->getRowArray();
                 $decoded = json_decode((string) ($row['setting_value'] ?? ''), true);
-                if (is_array($decoded)) $config = $this->sanitize($decoded);
+                if (is_array($decoded)) {
+                    $storedButtons = (array) ($decoded['buttons'] ?? []);
+                    $legacyLabels = ['Temukan toko & partner', 'Jelajahi koleksi furniture', 'Hubungi Ilena'];
+                    $legacyDefault = count($storedButtons) === 3;
+                    foreach ($legacyLabels as $index => $label) {
+                        if (($storedButtons[$index]['label_id'] ?? null) !== $label) $legacyDefault = false;
+                    }
+                    $config = $legacyDefault ? $this->defaults() : $this->sanitize($decoded);
+                }
             }
         } catch (\Throwable $e) {
             log_message('error', 'QR landing settings could not be loaded: {type}', ['type' => get_class($e)]);
@@ -62,14 +70,19 @@ final class QrLandingPageService
     private function defaults(): array
     {
         return [
-            'title_id' => 'Temukan Ilena di dekat Anda',
-            'title_en' => 'Find Ilena near you',
-            'intro_id' => 'Kunjungi showroom, temukan koleksi favorit, atau hubungi tim kami untuk mendapatkan bantuan.',
-            'intro_en' => 'Visit a showroom, explore our collections, or contact our team for help.',
+            'title_id' => 'Temukan toko Ilena di sekitar Anda',
+            'title_en' => 'Find an Ilena store near you',
+            'intro_id' => 'Pilih wilayah untuk menemukan showroom, toko, dan partner Ilena.',
+            'intro_en' => 'Choose a region to find Ilena showrooms, stores, and partners.',
             'buttons' => [
-                ['label_id' => 'Temukan toko & partner', 'label_en' => 'Find stores & partners', 'url' => '/partner'],
-                ['label_id' => 'Jelajahi koleksi furniture', 'label_en' => 'Explore furniture', 'url' => '/product'],
-                ['label_id' => 'Hubungi Ilena', 'label_en' => 'Contact Ilena', 'url' => '/contact'],
+                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Tengah', 'label_en' => 'Central Java', 'url' => 'https://ilenafurniturejateng.carrd.co/'],
+                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Timur', 'label_en' => 'East Java', 'url' => 'https://ilenafurniturejatim.carrd.co/'],
+                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Barat & DKI Jakarta', 'label_en' => 'West Java & Jakarta', 'url' => 'https://ilenafurniturejabar.carrd.co/'],
+                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Daerah Istimewa Yogyakarta', 'label_en' => 'Yogyakarta', 'url' => 'https://ilenafurniturediy.carrd.co/'],
+                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Bali', 'label_en' => 'Bali', 'url' => 'https://ilenafurniturebali.carrd.co/'],
+                ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Katalog menu Ilena', 'label_en' => 'Ilena collection menu', 'url' => 'https://drive.google.com/file/d/1FOiA4-g7r0IFNkyfc5DJGA75gYxPuBTD/view?usp=drive_link'],
+                ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Shopee Ilena Furniture', 'label_en' => 'Ilena Furniture on Shopee', 'url' => 'https://shopee.co.id/ilenafurnitureofficial'],
+                ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'TikTok Shop Ilena', 'label_en' => 'Ilena on TikTok Shop', 'url' => 'https://vt.tiktok.com/ZSqjT8D3v/?page=Mall'],
             ],
         ];
     }
@@ -82,9 +95,11 @@ final class QrLandingPageService
             if (!is_array($row)) continue;
             $labelId = $this->plain($row['label_id'] ?? '', 90);
             $labelEn = $this->plain($row['label_en'] ?? '', 90);
+            $groupId = $this->plain($row['group_id'] ?? '', 70);
+            $groupEn = $this->plain($row['group_en'] ?? '', 70);
             $url = $this->safeUrl($row['url'] ?? '');
             if ($url === '' || ($labelId === '' && $labelEn === '')) continue;
-            $buttons[] = ['label_id' => $labelId, 'label_en' => $labelEn, 'url' => $url];
+            $buttons[] = ['group_id' => $groupId, 'group_en' => $groupEn, 'label_id' => $labelId, 'label_en' => $labelEn, 'url' => $url];
             if (count($buttons) >= 8) break;
         }
         return [
