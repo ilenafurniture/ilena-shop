@@ -118,7 +118,7 @@ jobs:
             echo "[deploy] commerce worker is not installed/enabled; synchronous checkout remains active"
           fi
           echo "[deploy] run local-origin smoke checks"
-          for path in / /product /login; do
+          for path in / /product /login /find-us; do
             curl --fail --silent --show-error --insecure --resolve ilenafurniture.com:443:127.0.0.1 \
               --max-time 20 -o /dev/null \
               -w "$path status=%{http_code} ttfb=%{time_starttransfer}s total=%{time_total}s\n" \

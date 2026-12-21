@@ -274,7 +274,7 @@ class Pages extends BaseController
                 ];
             };
 
-            foreach (['', 'product', 'tentang', 'partner', 'portfolio', 'syarat', 'kebijakan', 'visimisi', 'iklan', 'faq', 'contact', 'article'] as $path) {
+            foreach (['', 'product', 'tentang', 'partner', 'portfolio', 'find-us', 'syarat', 'kebijakan', 'visimisi', 'iklan', 'faq', 'contact', 'article'] as $path) {
                 $addEntry($path);
             }
 
@@ -7314,6 +7314,20 @@ class Pages extends BaseController
             'portfolioProjects' => $projects,
             'portfolioPageEnabled' => !empty($portfolioData['enabled']),
             'isEnglish' => $isEnglish,
+        ]);
+    }
+
+    public function findUs()
+    {
+        $isEnglish = $this->request->getLocale() === 'en';
+        $config = (new \App\Services\QrLandingPageService())->get();
+        return view('pages/find_us', [
+            'config' => $config,
+            'isEnglish' => $isEnglish,
+            'metaJudul' => $isEnglish ? 'Find Ilena Furniture' : 'Temukan Ilena Furniture',
+            'metaDeskripsi' => $isEnglish
+                ? 'Find Ilena Furniture stores, partners, and useful links in one place.'
+                : 'Temukan toko, partner, dan tautan penting Ilena Furniture dalam satu halaman.',
         ]);
     }
 

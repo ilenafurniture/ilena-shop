@@ -21,6 +21,7 @@ $routes->get('/article/(:any)', 'Pages::article/$1', ['filter' => 'customerFilte
 $routes->get('/tentang', 'Pages::tentang', ['filter' => 'customerFilter']);
 $routes->get('/partner', 'Pages::partner', ['filter' => 'customerFilter']);
 $routes->get('/portfolio', 'Pages::portfolio', ['filter' => 'customerFilter']);
+$routes->get('/find-us', 'Pages::findUs', ['filter' => 'customerFilter']);
 $routes->get('/syarat', 'Pages::syarat', ['filter' => 'customerFilter']);
 $routes->get('/kebijakan', 'Pages::kebijakan', ['filter' => 'customerFilter']);
 $routes->get('/visimisi', 'Pages::visiMisi', ['filter' => 'customerFilter']);
@@ -193,6 +194,8 @@ $routes->group('admin', ['filter' => ['adminFilter', 'csrf']], static function($
 
     // Dashboard website admin
     $routes->get('', 'AdminController::dashboard');
+    $routes->get('qr-generator', 'AdminController::qrGenerator');
+    $routes->post('qr-generator/landing', 'AdminController::saveQrLandingPage');
 
     // Produk
     $routes->get('producttable', 'AdminController::listProductTable');
@@ -364,6 +367,7 @@ $routes->group('{locale}', ['filter' => 'customerFilter'], static function ($rou
     $routes->get('tentang', 'Pages::tentang');
     $routes->get('partner', 'Pages::partner');
     $routes->get('portfolio', 'Pages::portfolio');
+    $routes->get('find-us', 'Pages::findUs');
     $routes->get('syarat', 'Pages::syarat');
     $routes->get('kebijakan', 'Pages::kebijakan');
     $routes->get('visimisi', 'Pages::visiMisi');

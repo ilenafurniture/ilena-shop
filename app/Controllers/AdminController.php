@@ -398,6 +398,24 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function qrGenerator()
+    {
+        return view('admin/qr_generator', [
+            'title' => 'QR Link ILENA',
+            'qrLandingConfig' => (new \App\Services\QrLandingPageService())->get(),
+        ]);
+    }
+
+    public function saveQrLandingPage()
+    {
+        $service = new \App\Services\QrLandingPageService();
+        $saved = $service->save((array) $this->request->getPost());
+        if (!$saved) {
+            return redirect()->to('/admin/qr-generator')->with('error', 'Perubahan halaman Find Us belum tersimpan. Periksa kembali isi dan tautannya.');
+        }
+        return redirect()->to('/admin/qr-generator')->with('success', 'Halaman Find Us berhasil diperbarui. QR yang mengarah ke /find-us akan menampilkan perubahan ini.');
+    }
+
     public function togglePortfolioVisibility()
     {
         $enabled = $this->request->getPost('page_enabled') === '1';
