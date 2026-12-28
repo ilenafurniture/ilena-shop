@@ -3,7 +3,7 @@
 <?php $qrLandingConfig = is_array($qrLandingConfig ?? null) ? $qrLandingConfig : []; $qrButtons = is_array($qrLandingConfig['buttons'] ?? null) ? $qrLandingConfig['buttons'] : []; ?>
 <main class="ilena-qr">
     <header class="ilena-qr__heading">
-        <div><span class="ilena-qr__eyebrow">TOOLS · ILENA FURNITURE</span><h1>QR Link ILENA</h1><p>Buat QR yang bisa dipindai untuk halaman di website ILENA. Prosesnya berjalan di browser—tautan tidak dikirim ke layanan pembuat QR.</p></div>
+        <div><span class="ilena-qr__eyebrow">KONTEN · ILENA FURNITURE</span><h1>QR Custom &amp; Find Us</h1><p>Atur tampilan QR di bagian <strong>Kustom QR</strong>, lalu kelola tombol yang terbuka setelah dipindai di bagian <strong>Halaman tujuan QR</strong>. QR dibuat di browser, tanpa mengirim tautan ke layanan pembuat QR.</p></div>
         <span class="ilena-qr__stamp"><i class="material-icons" aria-hidden="true">qr_code_2</i> KHUSUS LINK ILENA</span>
     </header>
     <section class="ilena-qr__workspace" aria-label="Kustomisasi QR">

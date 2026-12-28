@@ -1,7 +1,7 @@
 <?php
 $english = !empty($isEnglish);
 $config = is_array($config ?? null) ? $config : [];
-$title = (string) ($config[$english ? 'title_en' : 'title_id'] ?? ($english ? 'Find Ilena near you' : 'Temukan Ilena di dekat Anda'));
+$title = (string) ($config[$english ? 'title_en' : 'title_id'] ?? ($english ? 'Find an Ilena store near you' : 'Temukan toko Ilena di sekitar Anda'));
 $intro = (string) ($config[$english ? 'intro_en' : 'intro_id'] ?? '');
 $buttons = is_array($config['buttons'] ?? null) ? $config['buttons'] : [];
 $groups = [];
@@ -14,41 +14,131 @@ foreach ($buttons as $button) {
     if ($group === '') $group = $english ? 'More from Ilena' : 'Lainnya dari Ilena';
     $groups[$group][] = ['label' => $label, 'url' => $href];
 }
+$connectGroups = [];
+$locationGroups = [];
+foreach ($groups as $group => $items) {
+    if (count($items) > 1) $connectGroups[$group] = $items;
+    else $locationGroups[$group] = $items[0];
+}
 $languageUrl = site_url('language/' . ($english ? 'id' : 'en') . '?return=' . rawurlencode('/find-us'));
+$partnerUrl = site_url('partner');
+$logoUrl = base_url('img/logo/logoilenainterior-v2.png');
+$backgroundUrl = base_url('img/find-us/find-us-background.jpg');
 ?>
 <!doctype html>
 <html lang="<?= $english ? 'en' : 'id'; ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#f2eee8">
-    <meta name="description" content="<?= esc($intro, 'attr'); ?>">
+    <meta name="theme-color" content="#292624">
+    <meta name="description" content="<?= esc($intro !== '' ? $intro : $title, 'attr'); ?>">
     <title><?= esc($title); ?> · ILENA Furniture</title>
-    <link rel="icon" href="<?= base_url('img/logo/N.png'); ?>" type="image/png">
+    <link rel="icon" href="<?= esc(base_url('img/logo/N.png'), 'attr'); ?>" type="image/png">
+    <link rel="preload" as="image" href="<?= esc($backgroundUrl, 'attr'); ?>" fetchpriority="high">
     <style>
-        :root{color-scheme:light;--paper:#f2eee8;--surface:#faf8f5;--ink:#262320;--muted:#615b55;--line:#d3cbc2;--red:#8e302c;--wood:#a17c5a}*{box-sizing:border-box}html{background:var(--paper)}body{min-height:100svh;margin:0;color:var(--ink);background:var(--paper);font-family:"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}.findus{width:min(100% - 44px,1100px);margin:0 auto;padding:30px 0 22px}.findus__masthead{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 0 20px;border-bottom:1px solid var(--line)}.findus__brand{display:inline-flex;align-items:center;gap:15px;color:var(--ink);text-decoration:none}.findus__brand img{display:block;width:178px;height:48px;object-fit:contain;object-position:left center}.findus__brand-label{padding-left:15px;border-left:1px solid var(--line);font-size:10px;font-weight:650;letter-spacing:.04em;color:var(--muted)}.findus__language{display:inline-grid;place-items:center;min-width:46px;min-height:42px;padding:0 11px;border:1px solid var(--line);color:var(--ink);font-size:11px;font-weight:750;text-decoration:none;transition:background .18s ease,color .18s ease}.findus__language:hover{background:var(--ink);color:var(--surface)}.findus__main{display:grid;grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:clamp(42px,8vw,120px);align-items:start;padding:clamp(42px,8vh,82px) 0 36px}.findus__intro-col{position:sticky;top:24px}.findus__kicker{display:flex;align-items:center;gap:10px;margin:0;color:var(--red);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.findus__kicker:before{content:"";width:24px;height:2px;background:var(--red)}.findus h1{max-width:460px;margin:22px 0 19px;font-family:Georgia,"Times New Roman",serif;font-size:clamp(43px,6.3vw,76px);font-weight:400;line-height:.99;letter-spacing:-.055em}.findus__intro{max-width:350px;margin:0;color:var(--muted);font-size:15px;line-height:1.78}.findus__signature{display:flex;align-items:center;gap:12px;margin-top:clamp(42px,9vh,100px);color:var(--muted);font-size:10px;letter-spacing:.07em}.findus__signature:before{content:"";width:34px;height:1px;background:var(--wood)}.findus__directory{min-width:0}.findus__group+.findus__group{margin-top:34px;padding-top:25px;border-top:1px solid var(--line)}.findus__group-title{display:flex;align-items:baseline;justify-content:space-between;gap:15px;margin:0 0 8px;font-family:Georgia,"Times New Roman",serif;font-size:22px;font-weight:400;letter-spacing:-.02em}.findus__group-title small{color:var(--muted);font-family:"Segoe UI",Arial,sans-serif;font-size:10px;font-weight:650;letter-spacing:.04em}.findus__list{margin:0;padding:0;list-style:none}.findus__item{border-bottom:1px solid var(--line)}.findus__item-link{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;min-height:69px;padding:12px 0;color:var(--ink);text-decoration:none}.findus__item-name{font-size:15px;font-weight:650;line-height:1.35;transition:color .16s ease}.findus__item-action{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.025em;white-space:nowrap}.findus__item-action:after{display:grid;place-items:center;width:30px;height:30px;border:1px solid #bcb2a8;border-radius:50%;content:"↗";color:var(--red);font-size:15px;transition:background .16s ease,border-color .16s ease,color .16s ease}.findus__item-link:hover .findus__item-name{color:var(--red)}.findus__item-link:hover .findus__item-action:after{border-color:var(--red);background:var(--red);color:#fff}.findus__item-link:focus-visible,.findus__language:focus-visible,.findus__brand:focus-visible{outline:2px solid var(--red);outline-offset:4px}.findus__empty{padding:17px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.7}.findus__empty a{color:var(--red);font-weight:700}.findus__footer{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px 0 0;border-top:1px solid var(--line);color:var(--muted);font-size:10px}.findus__footer strong{color:var(--ink);font-size:10px;letter-spacing:.12em}.findus__footer a{color:var(--muted);text-decoration:none}.findus__footer a:hover{color:var(--red)}@media(max-width:760px){.findus{width:min(100% - 32px,560px);padding-top:18px}.findus__masthead{padding-bottom:14px}.findus__brand img{width:148px;height:42px}.findus__brand-label{font-size:9px}.findus__main{grid-template-columns:1fr;gap:32px;padding:35px 0 28px}.findus__intro-col{position:static}.findus h1{max-width:480px;margin:18px 0 12px;font-size:clamp(44px,12vw,64px)}.findus__intro{max-width:500px;font-size:14px}.findus__signature{display:none}.findus__group+.findus__group{margin-top:27px;padding-top:20px}.findus__group-title{font-size:20px}.findus__item-link{min-height:62px}}@media(max-width:400px){.findus__brand{gap:10px}.findus__brand img{width:124px}.findus__brand-label{padding-left:10px;font-size:8px}.findus__item-link{gap:8px}.findus__item-name{font-size:14px}.findus__item-action{gap:6px;font-size:9px}.findus__item-action:after{width:27px;height:27px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+        :root{color-scheme:dark;--paper:#292624;--ink:#fff;--muted:rgba(255,255,255,.82);--line:rgba(255,255,255,.38);--red:#f12e37;--warm:#a17c5a}
+        *{box-sizing:border-box}
+        html{min-height:100%;background:var(--paper)}
+        body{min-height:100svh;margin:0;color:var(--ink);font-family:"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;background:linear-gradient(145deg,rgba(31,27,24,.68),rgba(26,24,23,.78)),url("<?= esc($backgroundUrl, 'attr'); ?>") center/cover fixed}
+        .findus{position:relative;isolation:isolate;display:flex;min-height:100svh;flex-direction:column;align-items:center;padding:26px 20px 22px}
+        .findus__language{position:absolute;z-index:2;top:24px;right:max(22px,calc((100vw - 760px)/2));display:grid;min-width:44px;min-height:42px;place-items:center;padding:0 11px;border:1px solid rgba(255,255,255,.54);border-radius:999px;color:#fff;text-decoration:none;font-size:11px;font-weight:750;letter-spacing:.04em;transition:background .18s ease,border-color .18s ease}
+        .findus__language:hover{border-color:#fff;background:rgba(255,255,255,.16)}
+        .findus__content{width:min(100%,520px);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+        .findus__brand{display:grid;place-items:center;width:min(252px,65vw);min-height:78px;padding:10px 13px;background:rgba(24,23,22,.72);border:1px solid rgba(255,255,255,.18);border-radius:5px;box-shadow:0 10px 30px rgba(0,0,0,.14)}
+        .findus__brand img{display:block;width:100%;height:auto;max-height:64px;object-fit:contain}
+        .findus__eyebrow{margin:25px 0 0;color:#fff;font-size:clamp(29px,6vw,42px);font-weight:450;line-height:1.12;letter-spacing:.19em;text-transform:uppercase}
+        .findus__intro{max-width:410px;margin:12px 0 0;color:var(--muted);font-family:Georgia,"Times New Roman",serif;font-size:16px;font-style:italic;line-height:1.6}
+        .findus__connect{width:100%;margin-top:34px;padding:23px 25px 25px;border:1px solid rgba(255,255,255,.25);border-radius:18px;background:rgba(29,27,25,.3);box-shadow:0 14px 42px rgba(0,0,0,.12);backdrop-filter:blur(8px)}
+        .findus__section-title{margin:0;color:#fff;font-size:17px;font-weight:750;letter-spacing:.14em;line-height:1.3;text-transform:uppercase}
+        .findus__section-copy{margin:7px 0 17px;color:var(--muted);font-size:12px;line-height:1.55}
+        .findus__connect-groups{display:grid;gap:9px}
+        .findus__connect-group{display:grid;gap:8px}
+        .findus__group-label{margin:0;color:rgba(255,255,255,.75);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+        .findus__actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .findus__action{display:flex;min-height:48px;align-items:center;justify-content:space-between;gap:12px;padding:0 15px;border:1.5px solid rgba(255,255,255,.78);border-radius:999px;color:#fff;background:rgba(18,18,18,.3);font-size:12px;font-weight:650;text-align:left;text-decoration:none;transition:background .18s ease,border-color .18s ease,transform .18s ease}
+        .findus__action:after{content:"↗";flex:0 0 auto;color:#fff;font-size:17px;font-weight:400}
+        .findus__action:hover{transform:translateY(-1px);border-color:#fff;background:rgba(255,255,255,.16)}
+        .findus__locations{display:grid;width:100%;gap:11px;margin-top:19px}
+        .findus__location{display:grid;justify-items:center;gap:9px;padding:19px 20px 20px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:rgba(29,27,25,.32);backdrop-filter:blur(8px)}
+        .findus__location h2{margin:0;color:#fff;font-size:15px;font-weight:750;letter-spacing:.12em;line-height:1.35;text-transform:uppercase}
+        .findus__location p{max-width:390px;margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+        .findus__location-link{display:flex;width:min(100%,370px);min-height:46px;align-items:center;justify-content:center;gap:12px;margin-top:3px;padding:0 16px;border:1.5px solid #fff;border-radius:999px;color:#fff;background:rgba(17,17,17,.28);font-size:11px;font-weight:750;letter-spacing:.09em;text-decoration:none;transition:background .18s ease,color .18s ease,transform .18s ease}
+        .findus__location-link:after{content:"↗";font-size:17px;font-weight:400}
+        .findus__location-link:hover{transform:translateY(-1px);background:#fff;color:#292624}
+        .findus__location-link:hover:after{color:var(--red)}
+        .findus__empty{width:100%;margin:20px 0 0;padding:17px;border:1px solid rgba(255,255,255,.3);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.6}
+        .findus__empty a{color:#fff;font-weight:750}
+        .findus__footer{display:flex;width:min(100%,520px);align-items:center;justify-content:space-between;gap:12px;margin-top:25px;color:rgba(255,255,255,.75);font-size:10px}
+        .findus__footer strong{color:#fff;font-size:10px;letter-spacing:.12em}
+        .findus__footer a{color:inherit;text-decoration:none}
+        .findus__footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+        .findus a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+        @media(max-width:600px){
+            body{background-attachment:scroll}
+            .findus{padding:20px 16px 19px}
+            .findus__language{top:17px;right:16px;min-width:40px;min-height:38px}
+            .findus__content{margin:45px auto 0}
+            .findus__brand{width:min(224px,65vw);min-height:68px}
+            .findus__eyebrow{margin-top:22px;font-size:clamp(27px,8vw,36px);letter-spacing:.15em}
+            .findus__intro{max-width:340px;margin-top:9px;font-size:14px}
+            .findus__connect{margin-top:25px;padding:20px 16px;border-radius:15px}
+            .findus__section-title{font-size:15px}
+            .findus__section-copy{margin-bottom:14px;font-size:11px}
+            .findus__actions{grid-template-columns:1fr}
+            .findus__action{min-height:46px;padding:0 15px}
+            .findus__locations{gap:9px;margin-top:13px}
+            .findus__location{gap:7px;padding:17px 13px 16px;border-radius:13px}
+            .findus__location h2{font-size:13px;letter-spacing:.09em}
+            .findus__location p{font-size:11px}
+            .findus__location-link{min-height:44px}
+            .findus__footer{margin-top:20px}
+        }
+        @media(max-width:360px){.findus{padding-right:13px;padding-left:13px}.findus__language{right:13px}.findus__content{margin-top:39px}.findus__brand{width:190px}.findus__connect{padding:18px 12px}.findus__location{padding-right:10px;padding-left:10px}}
+        @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
     </style>
 </head>
 <body>
 <main class="findus">
-    <header class="findus__masthead"><a class="findus__brand" href="<?= esc(site_url('/'), 'attr'); ?>" aria-label="ILENA Furniture"><img src="<?= esc(base_url('img/logo/ilena-interior-stacked.svg'), 'attr'); ?>" alt="ILENA Furniture" width="178" height="48"><span class="findus__brand-label"><?= $english ? 'Furniture & interior' : 'Furniture & interior'; ?></span></a><a class="findus__language" href="<?= esc($languageUrl, 'attr'); ?>" lang="<?= $english ? 'id' : 'en'; ?>" aria-label="<?= $english ? 'Switch to Indonesian' : 'Switch to English'; ?>"><?= $english ? 'ID' : 'EN'; ?></a></header>
-    <div class="findus__main">
-        <section class="findus__intro-col"><p class="findus__kicker"><?= $english ? 'Showrooms & partners' : 'Showroom & partner'; ?></p><h1><?= esc($title); ?></h1><p class="findus__intro"><?= esc($intro); ?></p><div class="findus__signature"><?= $english ? 'Find the nearest Ilena destination' : 'Pilih wilayah untuk menemukan Ilena'; ?></div></section>
-        <nav class="findus__directory" aria-label="<?= $english ? 'Find Ilena locations and links' : 'Temukan lokasi dan tautan Ilena'; ?>">
-            <?php if ($groups === []): ?>
-                <p class="findus__empty"><?= $english ? 'The destination list is being updated. Visit the partner directory to see current locations.' : 'Daftar tujuan sedang diperbarui. Buka direktori partner untuk melihat lokasi yang tersedia.'; ?> <a href="<?= esc(site_url('partner'), 'attr'); ?>"><?= $english ? 'Partner directory' : 'Direktori partner'; ?></a></p>
+    <a class="findus__language" href="<?= esc($languageUrl, 'attr'); ?>" lang="<?= $english ? 'id' : 'en'; ?>" aria-label="<?= $english ? 'Switch to Indonesian' : 'Switch to English'; ?>"><?= $english ? 'ID' : 'EN'; ?></a>
+    <div class="findus__content">
+        <a class="findus__brand" href="<?= esc(site_url('/'), 'attr'); ?>" aria-label="ILENA Furniture homepage"><img src="<?= esc($logoUrl, 'attr'); ?>" alt="ILENA Interior" width="222" height="57"></a>
+        <h1 class="findus__eyebrow"><?= $english ? 'Find Us' : 'Temukan Kami'; ?></h1>
+        <p class="findus__intro"><?= esc($intro !== '' ? $intro : $title); ?></p>
+
+        <?php if ($connectGroups !== []): ?>
+            <section class="findus__connect" aria-labelledby="findusConnectTitle">
+                <h2 class="findus__section-title" id="findusConnectTitle"><?= $english ? 'Connect with us' : 'Terhubung dengan Ilena'; ?></h2>
+                <p class="findus__section-copy"><?= esc($title); ?></p>
+                <div class="findus__connect-groups">
+                    <?php foreach ($connectGroups as $group => $items): ?>
+                        <div class="findus__connect-group">
+                            <?php if (count($connectGroups) > 1): ?><h3 class="findus__group-label"><?= esc($group); ?></h3><?php endif; ?>
+                            <div class="findus__actions">
+                                <?php foreach ($items as $item): $external = preg_match('/^https?:\/\//i', $item['url']) === 1; ?>
+                                    <a class="findus__action" href="<?= esc($item['url'], 'attr'); ?>" <?= $external ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>><?= esc($item['label']); ?></a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <div class="findus__locations" aria-label="<?= $english ? 'Find an Ilena location' : 'Temukan lokasi Ilena'; ?>">
+            <?php if ($locationGroups === [] && $connectGroups === []): ?>
+                <p class="findus__empty"><?= $english ? 'The destination list is being updated.' : 'Daftar tujuan sedang diperbarui.'; ?> <a href="<?= esc($partnerUrl, 'attr'); ?>"><?= $english ? 'View partner locations' : 'Lihat lokasi partner'; ?></a></p>
             <?php else: ?>
-                <?php foreach ($groups as $group => $items): ?>
-                    <section class="findus__group"><h2 class="findus__group-title"><span><?= esc($group); ?></span><small><?= $english ? 'Choose a destination' : 'Pilih tujuan'; ?></small></h2><ul class="findus__list">
-                        <?php foreach ($items as $item): $external = preg_match('/^https?:\/\//i', $item['url']) === 1; ?>
-                            <li class="findus__item"><a class="findus__item-link" href="<?= esc($item['url'], 'attr'); ?>" <?= $external ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>><span class="findus__item-name"><?= esc($item['label']); ?></span><span class="findus__item-action"><?= $english ? 'Open' : 'Buka'; ?></span></a></li>
-                        <?php endforeach; ?>
-                    </ul></section>
+                <?php foreach ($locationGroups as $group => $item): $external = preg_match('/^https?:\/\//i', $item['url']) === 1; ?>
+                    <section class="findus__location">
+                        <h2><?= esc($group); ?></h2>
+                        <p><?= $english ? 'Find Ilena Furniture products and partners in ' : 'Temukan produk dan partner Ilena Furniture di '; ?><?= esc($group); ?></p>
+                        <a class="findus__location-link" href="<?= esc($item['url'], 'attr'); ?>" <?= $external ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>><?= esc($item['label']); ?></a>
+                    </section>
                 <?php endforeach; ?>
             <?php endif; ?>
-        </nav>
+        </div>
     </div>
-    <footer class="findus__footer"><strong>ILENA FURNITURE</strong><a href="<?= esc(site_url('partner'), 'attr'); ?>"><?= $english ? 'All store locations' : 'Semua lokasi toko'; ?></a></footer>
+    <footer class="findus__footer"><strong>ILENA FURNITURE</strong><a href="<?= esc($partnerUrl, 'attr'); ?>"><?= $english ? 'All store locations' : 'Semua lokasi toko'; ?> ↗</a></footer>
 </main>
 </body>
 </html>

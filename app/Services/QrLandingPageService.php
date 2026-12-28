@@ -6,7 +6,7 @@ namespace App\Services;
 final class QrLandingPageService
 {
     private const SETTING_KEY = 'qr_find_us_landing_page';
-    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v2';
+    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v3';
 
     public function get(): array
     {
@@ -31,7 +31,17 @@ final class QrLandingPageService
                     foreach ($legacyLabels as $index => $label) {
                         if (($storedButtons[$index]['label_id'] ?? null) !== $label) $legacyDefault = false;
                     }
-                    $config = $legacyDefault ? $this->defaults() : $this->sanitize($decoded);
+                    if ($legacyDefault) {
+                        $config = $this->defaults();
+                    } elseif ($this->hasPreviousRegionGrouping($storedButtons)) {
+                        // Upgrade the exact built-in region grouping from the
+                        // earlier QR page so it uses one clear row per region.
+                        // Keep any title/intro stored by the administrator.
+                        $decoded['buttons'] = $this->defaults()['buttons'];
+                        $config = $this->sanitize($decoded);
+                    } else {
+                        $config = $this->sanitize($decoded);
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -75,16 +85,42 @@ final class QrLandingPageService
             'intro_id' => 'Pilih wilayah untuk menemukan showroom, toko, dan partner Ilena.',
             'intro_en' => 'Choose a region to find Ilena showrooms, stores, and partners.',
             'buttons' => [
-                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Tengah', 'label_en' => 'Central Java', 'url' => 'https://ilenafurniturejateng.carrd.co/'],
-                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Timur', 'label_en' => 'East Java', 'url' => 'https://ilenafurniturejatim.carrd.co/'],
-                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Jawa Barat & DKI Jakarta', 'label_en' => 'West Java & Jakarta', 'url' => 'https://ilenafurniturejabar.carrd.co/'],
-                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Daerah Istimewa Yogyakarta', 'label_en' => 'Yogyakarta', 'url' => 'https://ilenafurniturediy.carrd.co/'],
-                ['group_id' => 'Pilih wilayah', 'group_en' => 'Find us by region', 'label_id' => 'Bali', 'label_en' => 'Bali', 'url' => 'https://ilenafurniturebali.carrd.co/'],
+                ['group_id' => 'Jawa Tengah', 'group_en' => 'Central Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejateng.carrd.co/'],
+                ['group_id' => 'Jawa Timur', 'group_en' => 'East Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejatim.carrd.co/'],
+                ['group_id' => 'Jawa Barat & DKI Jakarta', 'group_en' => 'West Java & Jakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejabar.carrd.co/'],
+                ['group_id' => 'Daerah Istimewa Yogyakarta', 'group_en' => 'Yogyakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturediy.carrd.co/'],
+                ['group_id' => 'Bali', 'group_en' => 'Bali', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturebali.carrd.co/'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Katalog menu Ilena', 'label_en' => 'Ilena collection menu', 'url' => 'https://drive.google.com/file/d/1FOiA4-g7r0IFNkyfc5DJGA75gYxPuBTD/view?usp=drive_link'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Shopee Ilena Furniture', 'label_en' => 'Ilena Furniture on Shopee', 'url' => 'https://shopee.co.id/ilenafurnitureofficial'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'TikTok Shop Ilena', 'label_en' => 'Ilena on TikTok Shop', 'url' => 'https://vt.tiktok.com/ZSqjT8D3v/?page=Mall'],
             ],
         ];
+    }
+
+    private function hasPreviousRegionGrouping(array $buttons): bool
+    {
+        $defaults = $this->defaults()['buttons'];
+        if (count($buttons) !== count($defaults)) return false;
+
+        foreach ($defaults as $index => $default) {
+            $stored = $buttons[$index] ?? null;
+            if (!is_array($stored)) return false;
+
+            $groupId = $index < 5 ? 'Pilih wilayah' : $default['group_id'];
+            $groupEn = $index < 5 ? 'Find us by region' : $default['group_en'];
+            $labelId = $index < 5 ? $default['group_id'] : $default['label_id'];
+            $labelEn = $index < 5 ? $default['group_en'] : $default['label_en'];
+
+            if (($stored['group_id'] ?? '') !== $groupId
+                || ($stored['group_en'] ?? '') !== $groupEn
+                || ($stored['label_id'] ?? '') !== $labelId
+                || ($stored['label_en'] ?? '') !== $labelEn
+                || ($stored['url'] ?? '') !== $default['url']) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function sanitize(array $input): array

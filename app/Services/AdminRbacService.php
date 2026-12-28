@@ -19,7 +19,7 @@ class AdminRbacService
             'project_interior' => ['label' => 'Project Interior', 'description' => 'Kelola project interior, pembayaran, invoice, surat jalan.'],
             'mutasi' => ['label' => 'Mutasi Stok', 'description' => 'Kelola mutasi, konfirmasi mutasi, label barang.'],
             'content' => ['label' => 'Konten', 'description' => 'Kelola artikel, tampilan beranda, mitra, dan portofolio.'],
-            'qr_landing' => ['label' => 'QR & Halaman Find Us', 'description' => 'Buat QR khusus ILENA dan atur judul, pengantar, serta tombol halaman landing Find Us.'],
+            'qr_landing' => ['label' => 'QR Custom & Find Us', 'description' => 'Atur warna dan logo QR, serta judul, pengantar, dan tombol tujuan halaman Find Us.'],
             'shipping' => ['label' => 'Gratis Ongkir', 'description' => 'Atur wilayah gratis ongkir.'],
             'analytics' => ['label' => 'Analytics', 'description' => 'Akses analytics, export, blacklist analytics.'],
             'meta_capi' => ['label' => 'Meta CAPI', 'description' => 'Atur Pixel ID, token, Graph API, dan test event code.'],
@@ -166,6 +166,12 @@ class AdminRbacService
         }
 
         $allowed = $this->userPermissions((string)$email);
+        // QR destination and landing-page links are content settings. Keep the
+        // dedicated permission available, while allowing existing content
+        // editors to reach the feature without an RBAC resync.
+        if ($permission === 'qr_landing' && in_array('content', $allowed, true)) {
+            return true;
+        }
         return in_array($permission, $allowed, true);
     }
 

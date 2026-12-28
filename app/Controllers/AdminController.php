@@ -401,7 +401,7 @@ class AdminController extends BaseController
     public function qrGenerator()
     {
         return view('admin/qr_generator', [
-            'title' => 'QR Link ILENA',
+            'title' => 'QR Custom & Find Us',
             'qrLandingConfig' => (new \App\Services\QrLandingPageService())->get(),
         ]);
     }
