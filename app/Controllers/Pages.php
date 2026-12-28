@@ -7331,6 +7331,112 @@ class Pages extends BaseController
         ]);
     }
 
+    public function findUsRegion(string $region = '')
+    {
+        $region = strtolower(trim($region));
+        $regions = [
+            'jawa-tengah' => [
+                'id' => 'Jawa Tengah', 'en' => 'Central Java',
+                'terms' => ['jawa tengah', 'central java'],
+                'cities' => ['semarang', 'ungaran', 'bawen', 'ambarawa', 'salatiga', 'kendal', 'kudus', 'juwana', 'cepu', 'blora', 'pati', 'demak', 'jepara', 'surakarta', 'solo', 'magelang', 'purwokerto', 'banyumas', 'tegal', 'cilacap', 'pekalongan', 'boyolali', 'klaten', 'sragen', 'sukoharjo', 'wonogiri', 'karanganyar', 'purworejo', 'kebumen', 'purbalingga', 'banjarnegara', 'temanggung', 'wonosobo', 'batang', 'brebes', 'pemalang', 'rembang', 'grobogan'],
+            ],
+            'jawa-timur' => [
+                'id' => 'Jawa Timur', 'en' => 'East Java',
+                'terms' => ['jawa timur', 'east java'],
+                'cities' => ['surabaya', 'malang', 'batu', 'pasuruan', 'ponorogo', 'madiun', 'kediri', 'blitar', 'jombang', 'mojokerto', 'sidoarjo', 'gresik', 'lamongan', 'bojonegoro', 'tuban', 'ngawi', 'magetan', 'nganjuk', 'tulungagung', 'trenggalek', 'pacitan', 'lumajang', 'jember', 'bondowoso', 'situbondo', 'banyuwangi', 'probolinggo', 'bangkalan', 'sampang', 'pamekasan', 'sumenep'],
+            ],
+            'jawa-barat-dki' => [
+                'id' => 'Jawa Barat & DKI Jakarta', 'en' => 'West Java & Jakarta',
+                'terms' => ['jawa barat', 'west java', 'dki jakarta', 'daerah khusus ibukota jakarta', 'jakarta'],
+                'cities' => ['bandung', 'bogor', 'bekasi', 'depok', 'cirebon', 'tasikmalaya', 'garut', 'ciamis', 'banjar', 'indramayu', 'palimanan', 'kuningan', 'tegal gubuk', 'sukabumi', 'cianjur', 'purwakarta', 'subang', 'majalengka', 'sumedang', 'karawang', 'pangandaran', 'jakarta'],
+            ],
+            'yogyakarta' => [
+                'id' => 'Daerah Istimewa Yogyakarta', 'en' => 'Yogyakarta',
+                'terms' => ['daerah istimewa yogyakarta', 'di yogyakarta', 'yogyakarta'],
+                'cities' => ['yogyakarta', 'jogja', 'sleman', 'bantul', 'kulon progo', 'gunungkidul', 'wates'],
+            ],
+            'bali' => [
+                'id' => 'Bali', 'en' => 'Bali',
+                'terms' => ['bali'],
+                'cities' => ['denpasar', 'badung', 'gianyar', 'tabanan', 'karangasem', 'klungkung', 'bangli', 'buleleng', 'jembrana'],
+            ],
+        ];
+        if (!isset($regions[$region])) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $isEnglish = $this->request->getLocale() === 'en';
+        $regionConfig = $regions[$region];
+        $cacheKey = 'ilena_public_active_partners_v2';
+        $rows = null;
+        try {
+            $rows = cache()->get($cacheKey);
+            if (!is_array($rows)) $rows = null;
+        } catch (\Throwable $e) {
+            $rows = null;
+        }
+        if ($rows === null) {
+            $this->ensurePartnerTable();
+            $rows = (new PartnerModel())
+                ->select('id, name, city, address, maps_url')
+                ->where('active', 1)
+                ->orderBy('sort_order', 'ASC')
+                ->orderBy('name', 'ASC')
+                ->findAll();
+            try { cache()->save($cacheKey, $rows, 300); } catch (\Throwable $e) {}
+        }
+
+        $normalize = static function (string $value): string {
+            $value = mb_strtolower(trim($value));
+            return trim((string) preg_replace('/[^a-z0-9]+/u', ' ', $value));
+        };
+        $partners = [];
+        foreach ($rows as $row) {
+            $cityValue = trim((string) ($row['city'] ?? ''));
+            $addressValue = trim((string) ($row['address'] ?? ''));
+            $city = $normalize($cityValue);
+            $address = $normalize($addressValue);
+            $inRegion = false;
+            foreach ($regionConfig['terms'] as $term) {
+                if (str_contains($address, $normalize($term)) || str_contains($city, $normalize($term))) {
+                    $inRegion = true;
+                    break;
+                }
+            }
+            if (!$inRegion) {
+                foreach ($regionConfig['cities'] as $knownCity) {
+                    $knownCity = $normalize($knownCity);
+                    if ($city !== '' && str_contains(' ' . $city . ' ', ' ' . $knownCity . ' ')) {
+                        $inRegion = true;
+                        break;
+                    }
+                }
+            }
+            if (!$inRegion) continue;
+
+            $nameValue = trim((string) ($row['name'] ?? ''));
+            $mapQuery = $addressValue !== '' ? $addressValue : trim($nameValue . ' ' . $cityValue);
+            $partners[] = [
+                'name' => $nameValue,
+                'city' => $cityValue,
+                'address' => $addressValue,
+                'maps_url' => trim((string) ($row['maps_url'] ?? '')) ?: 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($mapQuery),
+            ];
+        }
+
+        $regionTitle = $regionConfig[$isEnglish ? 'en' : 'id'];
+        return view('pages/find_us_region', [
+            'partners' => $partners,
+            'regionSlug' => $region,
+            'isEnglish' => $isEnglish,
+            'regionTitle' => $regionTitle,
+            'metaJudul' => $isEnglish ? 'Ilena Furniture in ' . $regionTitle : 'Lokasi Ilena Furniture di ' . $regionTitle,
+            'metaDeskripsi' => $isEnglish
+                ? 'Find Ilena Furniture partners and stores in ' . $regionTitle . '.'
+                : 'Temukan toko dan partner resmi Ilena Furniture di ' . $regionTitle . '.',
+        ]);
+    }
+
     public function partner()
     {
         $isEnglish = $this->request->getLocale() === 'en';

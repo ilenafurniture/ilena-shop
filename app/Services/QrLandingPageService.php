@@ -6,7 +6,7 @@ namespace App\Services;
 final class QrLandingPageService
 {
     private const SETTING_KEY = 'qr_find_us_landing_page';
-    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v4';
+    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v5';
 
     public function get(): array
     {
@@ -89,11 +89,11 @@ final class QrLandingPageService
             'background_position' => 'center center',
             'overlay_opacity' => 68,
             'buttons' => [
-                ['group_id' => 'Jawa Tengah', 'group_en' => 'Central Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejateng.carrd.co/'],
-                ['group_id' => 'Jawa Timur', 'group_en' => 'East Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejatim.carrd.co/'],
-                ['group_id' => 'Jawa Barat & DKI Jakarta', 'group_en' => 'West Java & Jakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejabar.carrd.co/'],
-                ['group_id' => 'Daerah Istimewa Yogyakarta', 'group_en' => 'Yogyakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturediy.carrd.co/'],
-                ['group_id' => 'Bali', 'group_en' => 'Bali', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturebali.carrd.co/'],
+                ['group_id' => 'Jawa Tengah', 'group_en' => 'Central Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => '/find-us/jawa-tengah'],
+                ['group_id' => 'Jawa Timur', 'group_en' => 'East Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => '/find-us/jawa-timur'],
+                ['group_id' => 'Jawa Barat & DKI Jakarta', 'group_en' => 'West Java & Jakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => '/find-us/jawa-barat-dki'],
+                ['group_id' => 'Daerah Istimewa Yogyakarta', 'group_en' => 'Yogyakarta', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => '/find-us/yogyakarta'],
+                ['group_id' => 'Bali', 'group_en' => 'Bali', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => '/find-us/bali'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Katalog menu Ilena', 'label_en' => 'Ilena collection menu', 'url' => 'https://drive.google.com/file/d/1FOiA4-g7r0IFNkyfc5DJGA75gYxPuBTD/view?usp=drive_link'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'Shopee Ilena Furniture', 'label_en' => 'Ilena Furniture on Shopee', 'url' => 'https://shopee.co.id/ilenafurnitureofficial'],
                 ['group_id' => 'Belanja online', 'group_en' => 'Shop online', 'label_id' => 'TikTok Shop Ilena', 'label_en' => 'Ilena on TikTok Shop', 'url' => 'https://vt.tiktok.com/ZSqjT8D3v/?page=Mall'],
@@ -138,6 +138,14 @@ final class QrLandingPageService
             $groupId = $this->plain($row['group_id'] ?? '', 70);
             $groupEn = $this->plain($row['group_en'] ?? '', 70);
             $url = $this->safeUrl($row['url'] ?? '');
+            $legacyRegionLinks = [
+                'https://ilenafurniturejateng.carrd.co' => '/find-us/jawa-tengah',
+                'https://ilenafurniturejatim.carrd.co' => '/find-us/jawa-timur',
+                'https://ilenafurniturejabar.carrd.co' => '/find-us/jawa-barat-dki',
+                'https://ilenafurniturediy.carrd.co' => '/find-us/yogyakarta',
+                'https://ilenafurniturebali.carrd.co' => '/find-us/bali',
+            ];
+            $url = $legacyRegionLinks[strtolower(rtrim($url, '/'))] ?? $url;
             if ($url === '' || ($labelId === '' && $labelEn === '')) continue;
             $buttons[] = ['group_id' => $groupId, 'group_en' => $groupEn, 'label_id' => $labelId, 'label_en' => $labelEn, 'url' => $url];
             if (count($buttons) >= 8) break;

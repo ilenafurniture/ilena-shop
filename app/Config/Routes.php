@@ -22,6 +22,7 @@ $routes->get('/tentang', 'Pages::tentang', ['filter' => 'customerFilter']);
 $routes->get('/partner', 'Pages::partner', ['filter' => 'customerFilter']);
 $routes->get('/portfolio', 'Pages::portfolio', ['filter' => 'customerFilter']);
 $routes->get('/find-us', 'Pages::findUs', ['filter' => 'customerFilter']);
+$routes->get('/find-us/(:segment)', 'Pages::findUsRegion/$1', ['filter' => 'customerFilter']);
 $routes->get('/syarat', 'Pages::syarat', ['filter' => 'customerFilter']);
 $routes->get('/kebijakan', 'Pages::kebijakan', ['filter' => 'customerFilter']);
 $routes->get('/visimisi', 'Pages::visiMisi', ['filter' => 'customerFilter']);
