@@ -10,6 +10,12 @@
     var styleButtons = Array.prototype.slice.call(document.querySelectorAll('[data-qr-style]'));
     var selectedStyle = 'square';
     var removeLogoBackground = document.getElementById('ilenaQrRemoveLogoBackground');
+    var logoSizeInput = document.getElementById('ilenaQrLogoSize');
+    var logoSizeValue = document.getElementById('ilenaQrLogoSizeValue');
+    var logoShapeInput = document.getElementById('ilenaQrLogoShape');
+    var logoBackingInput = document.getElementById('ilenaQrLogoBacking');
+    var outputSizeInput = document.getElementById('ilenaQrOutputSize');
+    var qualityBadge = document.getElementById('ilenaQrQuality');
     var logoInput = document.getElementById('ilenaQrLogo');
     var logoPreview = document.getElementById('ilenaQrLogoPreview');
     var logoImage = logoPreview.querySelector('img');
@@ -65,6 +71,15 @@
             || (row < 8 && col < 8)
             || (row < 8 && col >= modules - 8)
             || (row >= modules - 8 && col < 8);
+    }
+    function drawLogoShape(ctx, x, y, size, shape) {
+        if (shape === 'circle') {
+            ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+        } else if (shape === 'rounded' && ctx.roundRect) {
+            ctx.roundRect(x, y, size, size, size * 0.16);
+        } else {
+            ctx.rect(x, y, size, size);
+        }
     }
     function prepareLogo(image) {
         var sourceWidth = image.naturalWidth || image.width;
@@ -125,9 +140,12 @@
         qr.addData(state.url, 'Byte');
         qr.make();
         var modules = qr.getModuleCount();
-        var scale = 8;
         var quiet = 4;
+        var targetSize = Math.max(512, Math.min(1024, Number(outputSizeInput.value) || 768));
+        var scale = Math.max(4, Math.floor(targetSize / (modules + quiet * 2)));
         var size = (modules + quiet * 2) * scale;
+        state.scale = scale;
+        state.canvasSize = size;
         var canvas = document.createElement('canvas');
         canvas.width = size; canvas.height = size;
         var ctx = canvas.getContext('2d', { alpha: false });
@@ -148,17 +166,26 @@
         }
         var commit = function () {
             if (state.logo) {
-                var logoSize = Math.floor(size * 0.14);
+                var logoSize = Math.floor(size * state.logoSizePercent / 100);
                 var x = Math.floor((size - logoSize) / 2);
+                var center = x + logoSize / 2;
+                var pad = Math.max(2, Math.floor(scale * 0.65));
                 ctx.save();
+                if (state.logoBacking === 'background') {
+                    ctx.fillStyle = state.bg;
+                    ctx.beginPath();
+                    drawLogoShape(ctx, x - pad, x - pad, logoSize + pad * 2, state.logoShape);
+                    ctx.fill();
+                }
                 ctx.beginPath();
-                ctx.arc(x + logoSize / 2, x + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+                drawLogoShape(ctx, x, x, logoSize, state.logoShape);
                 ctx.clip();
                 ctx.drawImage(state.logo, x, x, logoSize, logoSize);
                 ctx.restore();
             }
             canvasHost.replaceChildren(canvas);
             destination.textContent = state.url;
+            qualityBadge.textContent = 'Koreksi tinggi - H - ' + size + ' px';
             pngButton.disabled = false; svgButton.disabled = false;
         };
         if (state.logo && state.logo.complete === false) state.logo.onload = commit;
@@ -190,12 +217,22 @@
         event.preventDefault(); showError('');
         try {
             var url = safeUrl(input.value);
-            state = { url: url, fg: foreground.value, bg: background.value, logo: activeLogo, style: selectedStyle };
+            state = {
+                url: url,
+                fg: foreground.value,
+                bg: background.value,
+                logo: activeLogo,
+                style: selectedStyle,
+                logoSizePercent: Number(logoSizeInput.value) || 14,
+                logoShape: logoShapeInput.value || 'circle',
+                logoBacking: logoBackingInput.value || 'transparent'
+            };
             input.value = url;
             renderIfReady();
         } catch (error) { state = null; showError(error.message || 'QR belum dapat dibuat.'); }
     });
     syncColor(foreground, foregroundText); syncColor(background, backgroundText);
+    logoImage.style.borderRadius = '50%';
     styleButtons.forEach(function (button) {
         button.addEventListener('click', function () {
             selectedStyle = button.getAttribute('data-qr-style') || 'square';
@@ -203,6 +240,21 @@
             styleButtons.forEach(function (other) { other.setAttribute('aria-pressed', other === button ? 'true' : 'false'); });
             renderIfReady();
         });
+    });
+    logoSizeInput.addEventListener('input', function () {
+        logoSizeValue.value = logoSizeInput.value + '%';
+        logoSizeValue.textContent = logoSizeInput.value + '%';
+        if (state) { state.logoSizePercent = Number(logoSizeInput.value); renderIfReady(); }
+    });
+    logoShapeInput.addEventListener('change', function () {
+        logoImage.style.borderRadius = logoShapeInput.value === 'circle' ? '50%' : (logoShapeInput.value === 'rounded' ? '16%' : '0');
+        if (state) { state.logoShape = logoShapeInput.value; renderIfReady(); }
+    });
+    logoBackingInput.addEventListener('change', function () {
+        if (state) { state.logoBacking = logoBackingInput.value; renderIfReady(); }
+    });
+    outputSizeInput.addEventListener('change', function () {
+        if (state) renderIfReady();
     });
     logoInput.addEventListener('change', function () {
         var file = logoInput.files && logoInput.files[0];
@@ -245,7 +297,7 @@
     });
     svgButton.addEventListener('click', function () {
         if (!state || !state.qr) return;
-        var qr = state.qr, modules = qr.getModuleCount(), scale = 8, quiet = 4, size = (modules + quiet * 2) * scale;
+        var qr = state.qr, modules = qr.getModuleCount(), scale = state.scale || 8, quiet = 4, size = (modules + quiet * 2) * scale;
         var shapes = [];
         for (var row = 0; row < modules; row++) for (var col = 0; col < modules; col++) if (qr.isDark(row, col)) {
             var cellX = (col + quiet) * scale, cellY = (row + quiet) * scale;
@@ -256,14 +308,21 @@
         }
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '"><rect width="100%" height="100%" fill="' + state.bg + '"/><g fill="' + state.fg + '">' + shapes.join('') + '</g>';
         if (state.logo && logoImage.src) {
-            var logoSize = Math.floor(size * .14), x = (size - logoSize) / 2;
+            var logoSize = Math.floor(size * state.logoSizePercent / 100), x = (size - logoSize) / 2;
+            var pad = Math.max(2, Math.floor(scale * 0.65));
             var logoCanvas = document.createElement('canvas');
             logoCanvas.width = state.logo.naturalWidth || logoSize;
             logoCanvas.height = state.logo.naturalHeight || logoSize;
             logoCanvas.getContext('2d').drawImage(state.logo, 0, 0, logoCanvas.width, logoCanvas.height);
             var embeddedLogo = logoCanvas.toDataURL('image/png');
             var center = x + logoSize / 2;
-            svg += '<defs><clipPath id="ilenaLogoCircle"><circle cx="' + center + '" cy="' + center + '" r="' + (logoSize / 2) + '"/></clipPath></defs><image x="' + x + '" y="' + x + '" width="' + logoSize + '" height="' + logoSize + '" href="' + embeddedLogo + '" preserveAspectRatio="xMidYMid meet" clip-path="url(#ilenaLogoCircle)"/>';
+            var clipShape = state.logoShape === 'circle'
+                ? '<circle cx="' + center + '" cy="' + center + '" r="' + (logoSize / 2) + '"/>'
+                : '<rect x="' + x + '" y="' + x + '" width="' + logoSize + '" height="' + logoSize + '"' + (state.logoShape === 'rounded' ? ' rx="' + (logoSize * 0.16) + '"' : '') + '/>';
+            var backingShape = state.logoShape === 'circle'
+                ? '<circle cx="' + center + '" cy="' + center + '" r="' + (logoSize / 2 + pad) + '" fill="' + state.bg + '"/>'
+                : '<rect x="' + (x - pad) + '" y="' + (x - pad) + '" width="' + (logoSize + pad * 2) + '" height="' + (logoSize + pad * 2) + '"' + (state.logoShape === 'rounded' ? ' rx="' + ((logoSize + pad * 2) * 0.16) + '"' : '') + ' fill="' + state.bg + '"/>';
+            svg += (state.logoBacking === 'background' ? backingShape : '') + '<defs><clipPath id="ilenaLogoClip">' + clipShape + '</clipPath></defs><image x="' + x + '" y="' + x + '" width="' + logoSize + '" height="' + logoSize + '" href="' + embeddedLogo + '" preserveAspectRatio="xMidYMid meet" clip-path="url(#ilenaLogoClip)"/>';
         }
         svg += '</svg>';
         download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'ilena-qr-link.svg');
