@@ -10,12 +10,26 @@
     var logoInput = document.getElementById('ilenaQrLogo');
     var logoPreview = document.getElementById('ilenaQrLogoPreview');
     var logoImage = logoPreview.querySelector('img');
+    var defaultLogoUrl = logoInput.getAttribute('data-default-logo') || '';
+    var defaultLogo = new Image();
+    var activeLogo = null;
     var message = document.getElementById('ilenaQrMessage');
     var canvasHost = document.getElementById('ilenaQrCanvas');
     var destination = document.getElementById('ilenaQrDestination');
     var pngButton = document.getElementById('ilenaQrPng');
     var svgButton = document.getElementById('ilenaQrSvg');
     var state = null;
+
+    if (defaultLogoUrl) {
+        defaultLogo.onload = function () {
+            if (activeLogo) return;
+            activeLogo = defaultLogo;
+            logoImage.src = defaultLogoUrl;
+            logoPreview.hidden = false;
+            renderIfReady();
+        };
+        defaultLogo.src = defaultLogoUrl;
+    }
 
     function safeUrl(raw) {
         var value = String(raw || '').trim();
@@ -63,7 +77,12 @@
                 if (ctx.roundRect) ctx.roundRect(x - pad, x - pad, logoSize + pad * 2, logoSize + pad * 2, scale * 1.5);
                 else ctx.rect(x - pad, x - pad, logoSize + pad * 2, logoSize + pad * 2);
                 ctx.fill();
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(x + logoSize / 2, x + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
+                ctx.clip();
                 ctx.drawImage(state.logo, x, x, logoSize, logoSize);
+                ctx.restore();
             }
             canvasHost.replaceChildren(canvas);
             destination.textContent = state.url;
@@ -87,7 +106,7 @@
         event.preventDefault(); showError('');
         try {
             var url = safeUrl(input.value);
-            state = { url: url, fg: foreground.value, bg: background.value, logo: state && state.logo ? state.logo : null };
+            state = { url: url, fg: foreground.value, bg: background.value, logo: activeLogo };
             input.value = url;
             renderIfReady();
         } catch (error) { state = null; showError(error.message || 'QR belum dapat dibuat.'); }
@@ -96,21 +115,24 @@
     logoInput.addEventListener('change', function () {
         var file = logoInput.files && logoInput.files[0];
         if (!file) return;
-        if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 3 * 1024 * 1024) {
-            logoInput.value = ''; showError('Pilih PNG, JPG, atau WebP dengan ukuran maksimal 3 MB.'); return;
+        if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type) || file.size > 3 * 1024 * 1024) {
+            logoInput.value = ''; showError('Pilih PNG, JPG, WebP, atau AVIF dengan ukuran maksimal 3 MB.'); return;
         }
         var reader = new FileReader();
         reader.onload = function () {
             var image = new Image();
-            image.onload = function () { state = state || {}; state.logo = image; logoImage.src = String(reader.result); logoPreview.hidden = false; renderIfReady(); };
+            image.onload = function () { activeLogo = image; state = state || {}; state.logo = image; logoImage.src = String(reader.result); logoPreview.hidden = false; renderIfReady(); };
             image.onerror = function () { showError('File logo tidak dapat dibaca.'); };
             image.src = String(reader.result);
         };
         reader.readAsDataURL(file);
     });
     document.getElementById('ilenaQrLogoRemove').addEventListener('click', function () {
-        logoInput.value = ''; logoPreview.hidden = true;
-        if (state) { state.logo = null; renderIfReady(); }
+        logoInput.value = '';
+        activeLogo = defaultLogo.complete && defaultLogo.naturalWidth ? defaultLogo : null;
+        logoPreview.hidden = !activeLogo;
+        if (activeLogo) logoImage.src = defaultLogoUrl;
+        if (state) { state.logo = activeLogo; renderIfReady(); }
     });
     pngButton.addEventListener('click', function () {
         var canvas = canvasHost.querySelector('canvas'); if (!canvas) return;
@@ -124,7 +146,13 @@
         var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '"><rect width="100%" height="100%" fill="' + state.bg + '"/><path fill="' + state.fg + '" d="' + commands.join('') + '"/>';
         if (state.logo && logoImage.src) {
             var logoSize = Math.floor(size * .19), x = (size - logoSize) / 2, pad = scale * 1.4;
-            svg += '<rect x="' + (x-pad) + '" y="' + (x-pad) + '" width="' + (logoSize+pad*2) + '" height="' + (logoSize+pad*2) + '" rx="' + (scale*1.5) + '" fill="#fff"/><image x="' + x + '" y="' + x + '" width="' + logoSize + '" height="' + logoSize + '" href="' + logoImage.src + '" preserveAspectRatio="xMidYMid meet"/>';
+            var logoCanvas = document.createElement('canvas');
+            logoCanvas.width = state.logo.naturalWidth || logoSize;
+            logoCanvas.height = state.logo.naturalHeight || logoSize;
+            logoCanvas.getContext('2d').drawImage(state.logo, 0, 0, logoCanvas.width, logoCanvas.height);
+            var embeddedLogo = logoCanvas.toDataURL('image/png');
+            var center = x + logoSize / 2;
+            svg += '<circle cx="' + center + '" cy="' + center + '" r="' + (logoSize / 2 + pad) + '" fill="#fff"/><defs><clipPath id="ilenaLogoCircle"><circle cx="' + center + '" cy="' + center + '" r="' + (logoSize / 2) + '"/></clipPath></defs><image x="' + x + '" y="' + x + '" width="' + logoSize + '" height="' + logoSize + '" href="' + embeddedLogo + '" preserveAspectRatio="xMidYMid meet" clip-path="url(#ilenaLogoCircle)"/>';
         }
         svg += '</svg>';
         download(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), 'ilena-qr-link.svg');
