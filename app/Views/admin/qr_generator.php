@@ -11,11 +11,18 @@
             <div class="ilena-qr__section-title"><span class="ilena-qr__eyebrow">KUSTOM QR</span><h2>Sesuaikan desain QR</h2><p>Pilih alamat tujuan, warna, dan logo. Semua perubahan terlihat di pratinjau sebelum diunduh.</p></div>
             <label class="ilena-qr__field"><span>Tautan halaman</span><input id="ilenaQrUrl" type="url" inputmode="url" autocomplete="url" value="<?= esc(site_url('find-us'), 'attr'); ?>" required><small>QR dibatasi ke domain website ini. Halaman Find Us sudah disiapkan sebagai tujuan utama.</small></label>
             <div class="ilena-qr__colors">
-                <label class="ilena-qr__field"><span>Warna QR</span><span class="ilena-qr__color-control"><input id="ilenaQrForeground" type="color" value="#202020"><input id="ilenaQrForegroundText" type="text" value="#202020" maxlength="7" aria-label="Kode warna QR"></span></label>
-                <label class="ilena-qr__field"><span>Warna latar</span><span class="ilena-qr__color-control"><input id="ilenaQrBackground" type="color" value="#ffffff"><input id="ilenaQrBackgroundText" type="text" value="#ffffff" maxlength="7" aria-label="Kode warna latar"></span></label>
+                <label class="ilena-qr__field"><span>Warna QR</span><span class="ilena-qr__color-control"><input id="ilenaQrForeground" type="color" value="#242120"><input id="ilenaQrForegroundText" type="text" value="#242120" maxlength="7" aria-label="Kode warna QR"></span></label>
+                <label class="ilena-qr__field"><span>Warna latar</span><span class="ilena-qr__color-control"><input id="ilenaQrBackground" type="color" value="#F7F5F2"><input id="ilenaQrBackgroundText" type="text" value="#F7F5F2" maxlength="7" aria-label="Kode warna latar"></span></label>
             </div>
+            <small class="ilena-qr__contrast-note">Agar mudah dipindai, warna QR dan latar dijaga pada kontras minimal 4,5:1.</small>
+            <fieldset class="ilena-qr__themes"><legend>Gaya bentuk kode QR</legend><p>Pilih bentuk modul QR; warna di atas tetap bisa dikustomisasi terpisah.</p><div class="ilena-qr__theme-list">
+                <button type="button" class="ilena-qr__theme" data-qr-style="square" aria-pressed="true"><span class="ilena-qr__style-sample ilena-qr__style-sample--square" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Kotak klasik</strong></button>
+                <button type="button" class="ilena-qr__theme" data-qr-style="rounded" aria-pressed="false"><span class="ilena-qr__style-sample ilena-qr__style-sample--rounded" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Sudut lembut</strong></button>
+                <button type="button" class="ilena-qr__theme" data-qr-style="dots" aria-pressed="false"><span class="ilena-qr__style-sample ilena-qr__style-sample--dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><strong>Titik</strong></button>
+            </div></fieldset>
             <label class="ilena-qr__field"><span>Logo di tengah <em>logo ILENA aktif sebagai default</em></span><input id="ilenaQrLogo" type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-default-logo="<?= esc(base_url('img/logo/ilenabckitam.avif'), 'attr'); ?>"><small>Ganti bila perlu dengan PNG, JPG, WebP, atau AVIF (maks. 3 MB). Tanpa file pengganti, QR memakai logo ILENA.</small></label>
-            <div class="ilena-qr__logo-preview" id="ilenaQrLogoPreview" hidden><img alt="Pratinjau logo yang dipakai pada QR"><button type="button" id="ilenaQrLogoRemove">Pakai logo ILENA</button></div>
+            <label class="ilena-qr__transparent-toggle"><input type="checkbox" id="ilenaQrRemoveLogoBackground" checked> Buat latar polos logo transparan</label><small class="ilena-qr__logo-help">Penghapusan otomatis bekerja untuk latar polos; logo bergradasi sebaiknya diunggah sebagai PNG/WebP transparan. Uji hasil QR sebelum dicetak.</small>
+            <div class="ilena-qr__logo-preview" id="ilenaQrLogoPreview" hidden><img alt="Pratinjau logo transparan yang dipakai pada QR"><button type="button" id="ilenaQrLogoRemove">Pakai logo ILENA</button></div>
             <button class="ilena-qr__generate" type="submit"><i class="material-icons" aria-hidden="true">auto_awesome</i> Buat QR</button>
             <p class="ilena-qr__message" id="ilenaQrMessage" role="status" aria-live="polite"></p>
         </form>
@@ -51,8 +58,7 @@
 .ilena-qr__section-title{display:grid;gap:5px;padding-bottom:16px;border-bottom:1px solid var(--q-line)}.ilena-qr__section-title h2{margin:0;font-size:20px;letter-spacing:-.035em}.ilena-qr__section-title p{margin:0;color:var(--q-muted);font-size:11px;line-height:1.55}.ilena-qr__button-row{grid-template-columns:repeat(2,minmax(0,1fr))}.ilena-qr__button-row .ilena-qr__button-url{grid-column:1/-1}.ilena-qr__button-row label span{color:#4e4944}.ilena-qr__button-row input:focus{border-color:var(--q-red);outline:2px solid #922e2a20;outline-offset:1px}@media(max-width:580px){.ilena-qr__button-row{grid-template-columns:1fr}.ilena-qr__button-row .ilena-qr__button-url{grid-column:auto}}
 </style>
 <script src="<?= base_url('js/qrcode-generator.js'); ?>"></script>
-<script src="<?= base_url('js/ilena-qr-generator.js'); ?>"></script>
-<?= $this->endSection(); ?>
+<script src="<?= base_url('js/ilena-qr-generator.js?v=20261228-theme-transparency'); ?>"></script>
 
 <style>
 .ilena-qr__media-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:16px;border:1px solid var(--q-line);background:#faf9f7}.ilena-qr__media-controls .ilena-qr__field{align-content:start}.ilena-qr__media-reset{display:flex;align-items:center;gap:7px;color:var(--q-muted);font-size:11px;font-weight:600}.ilena-qr__media-reset input{accent-color:var(--q-red)}.ilena-qr__media-controls input[type=file],.ilena-qr__media-controls input[type=number],.ilena-qr__media-controls select{width:100%;min-height:42px;padding:9px 10px;border:1px solid #d9d1cb;border-radius:6px;background:#fff;color:var(--q-ink);font:inherit;font-size:12px}.ilena-qr__current-media{display:block;width:100%;height:130px;object-fit:cover;border:1px solid var(--q-line);background:#eee}.ilena-qr__current-media--logo{width:100px;height:100px;object-fit:contain;border-radius:50%;background:#242120;padding:10px}@media(max-width:680px){.ilena-qr__media-controls{grid-template-columns:1fr}}
@@ -72,3 +78,9 @@
     });
 })();
 </script>
+
+<style>
+.ilena-qr__contrast-note{margin-top:-14px;color:var(--q-muted);font-size:10px}.ilena-qr__themes{display:grid;gap:8px;margin:0;padding:0;border:0}.ilena-qr__themes legend{padding:0;font-size:12px;font-weight:750}.ilena-qr__themes>p{margin:0;color:var(--q-muted);font-size:11px}.ilena-qr__theme-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ilena-qr__theme{display:grid;justify-items:start;gap:7px;min-width:0;padding:11px;border:1px solid var(--q-line);border-radius:7px;background:#fff;color:var(--q-ink);text-align:left;cursor:pointer}.ilena-qr__theme[aria-pressed=true]{border-color:var(--q-red);box-shadow:0 0 0 1px var(--q-red)}.ilena-qr__theme strong{font-size:10px}.ilena-qr__style-sample{display:grid;grid-template-columns:repeat(3,7px);grid-template-rows:repeat(3,7px);gap:3px;padding:5px;border:1px solid #e7e0da;border-radius:4px;background:#faf9f7}.ilena-qr__style-sample i{display:block;background:#282522}.ilena-qr__style-sample i:nth-child(2),.ilena-qr__style-sample i:nth-child(4),.ilena-qr__style-sample i:nth-child(8){visibility:hidden}.ilena-qr__style-sample--rounded i{border-radius:2px}.ilena-qr__style-sample--dots i{border-radius:50%}.ilena-qr__transparent-toggle{display:flex;align-items:center;gap:8px;color:var(--q-ink);font-size:11px;font-weight:650}.ilena-qr__transparent-toggle input{accent-color:var(--q-red)}.ilena-qr__logo-help{margin-top:-12px;color:var(--q-muted);font-size:10px;line-height:1.5}.ilena-qr__logo-preview img{background:transparent}@media(max-width:720px){.ilena-qr__theme-list{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:420px){.ilena-qr__theme-list{grid-template-columns:1fr}}
+</style>
+
+<?= $this->endSection(); ?>
