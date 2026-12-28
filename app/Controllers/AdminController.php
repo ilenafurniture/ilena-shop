@@ -409,11 +409,63 @@ class AdminController extends BaseController
     public function saveQrLandingPage()
     {
         $service = new \App\Services\QrLandingPageService();
-        $saved = $service->save((array) $this->request->getPost());
+        $input = (array) $this->request->getPost();
+        $current = $service->get();
+
+        try {
+            foreach (['background_upload' => 'background', 'logo_upload' => 'logo'] as $field => $kind) {
+                if (($input['reset_' . $kind] ?? '') === '1') {
+                    $input[$kind . '_image'] = $kind === 'logo'
+                        ? 'img/logo/ilenabckitam.avif'
+                        : 'img/find-us/find-us-background.jpg';
+                    continue;
+                }
+                $file = $this->request->getFile($field);
+                if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE) {
+                    $input[$kind . '_image'] = $this->storeQrLandingImage($file, $kind);
+                } else {
+                    $input[$kind . '_image'] = (string) ($current[$kind . '_image'] ?? '');
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('warning', 'QR Find Us image upload rejected: {type}', ['type' => get_class($e)]);
+            return redirect()->to('/admin/qr-generator')->with('error', 'Gambar tidak tersimpan. Gunakan JPG, PNG, atau WebP yang valid, maksimal 5 MB dan 6000 × 6000 piksel.');
+        }
+
+        $saved = $service->save($input);
         if (!$saved) {
             return redirect()->to('/admin/qr-generator')->with('error', 'Perubahan halaman Find Us belum tersimpan. Periksa kembali isi dan tautannya.');
         }
         return redirect()->to('/admin/qr-generator')->with('success', 'Halaman Find Us berhasil diperbarui. QR yang mengarah ke /find-us akan menampilkan perubahan ini.');
+    }
+
+    private function storeQrLandingImage($file, string $kind): string
+    {
+        if (!$file->isValid() || $file->hasMoved() || $file->getSize() > 5 * 1024 * 1024) {
+            throw new \RuntimeException('Invalid upload.');
+        }
+
+        $mimeToExtension = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $mime = strtolower((string) $file->getMimeType());
+        if (!isset($mimeToExtension[$mime])) throw new \RuntimeException('Unsupported image.');
+
+        $imageInfo = @getimagesize($file->getTempName());
+        if (!$imageInfo || $imageInfo[0] < 1 || $imageInfo[1] < 1
+            || $imageInfo[0] > 6000 || $imageInfo[1] > 6000
+            || ($imageInfo[0] * $imageInfo[1]) > 25000000) {
+            throw new \RuntimeException('Invalid image dimensions.');
+        }
+
+        $directory = rtrim(FCPATH, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'find-us';
+        if (!is_dir($directory) && !@mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Upload directory unavailable.');
+        }
+        if (!is_writable($directory)) @chmod($directory, 0775);
+        if (!is_writable($directory)) throw new \RuntimeException('Upload directory is not writable.');
+
+        $filename = $kind . '-' . bin2hex(random_bytes(12)) . '.' . $mimeToExtension[$mime];
+        $file->move($directory, $filename, false);
+        return 'img/find-us/' . $filename;
     }
 
     public function togglePortfolioVisibility()

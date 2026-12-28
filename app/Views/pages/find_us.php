@@ -22,8 +22,13 @@ foreach ($groups as $group => $items) {
 }
 $languageUrl = site_url('language/' . ($english ? 'id' : 'en') . '?return=' . rawurlencode('/find-us'));
 $partnerUrl = site_url('partner');
-$logoUrl = base_url('img/logo/ilenabckitam.avif');
-$backgroundUrl = base_url('img/find-us/find-us-background.jpg');
+$logoPath = (string) ($config['logo_image'] ?? 'img/logo/ilenabckitam.avif');
+$backgroundPath = (string) ($config['background_image'] ?? 'img/find-us/find-us-background.jpg');
+$backgroundPosition = (string) ($config['background_position'] ?? 'center center');
+if (!in_array($backgroundPosition, ['center center', 'center top', 'center bottom', 'left center', 'right center'], true)) $backgroundPosition = 'center center';
+$overlayOpacity = max(0, min(88, (int) ($config['overlay_opacity'] ?? 68))) / 100;
+$logoUrl = base_url($logoPath);
+$backgroundUrl = base_url($backgroundPath);
 ?>
 <!doctype html>
 <html lang="<?= $english ? 'en' : 'id'; ?>">
@@ -40,7 +45,7 @@ $backgroundUrl = base_url('img/find-us/find-us-background.jpg');
         *{box-sizing:border-box}
         html{min-height:100%;background:var(--paper)}
         body{min-height:100svh;margin:0;color:var(--ink);font-family:Inter,"Avenir Next",system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:#292624}
-        .findus{position:relative;isolation:isolate;display:flex;min-height:100svh;flex-direction:column;align-items:center;padding:26px 20px 22px;background-color:#292624;background-image:linear-gradient(145deg,rgba(31,27,24,.61),rgba(26,24,23,.73)),url("<?= esc($backgroundUrl, 'attr'); ?>");background-position:center,center;background-size:cover,cover;background-attachment:fixed,fixed}
+        .findus{position:relative;isolation:isolate;display:flex;min-height:100svh;flex-direction:column;align-items:center;padding:26px 20px 22px;background-color:#292624;background-image:linear-gradient(145deg,rgba(31,27,24,<?= number_format($overlayOpacity, 2, '.', ''); ?>),rgba(26,24,23,<?= number_format($overlayOpacity, 2, '.', ''); ?>)),url("<?= $backgroundUrl; ?>");background-position:center,<?= $backgroundPosition; ?>;background-size:cover,cover;background-attachment:fixed,fixed}
         .findus__language{position:absolute;z-index:2;top:24px;right:max(22px,calc((100vw - 760px)/2));display:grid;min-width:44px;min-height:42px;place-items:center;padding:0 11px;border:1px solid rgba(255,255,255,.54);border-radius:999px;color:#fff;text-decoration:none;font-size:11px;font-weight:750;letter-spacing:.04em;transition:background .18s ease,border-color .18s ease}
         .findus__language:hover{border-color:#fff;background:rgba(255,255,255,.16)}
         .findus__content{width:min(100%,520px);margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -54,7 +59,7 @@ $backgroundUrl = base_url('img/find-us/find-us-background.jpg');
         .findus__connect-groups{display:grid;gap:9px}
         .findus__connect-group{display:grid;gap:8px}
         .findus__group-label{margin:0;color:rgba(255,255,255,.75);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-        .findus__actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .findus__actions{display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,370px);gap:10px;margin-inline:auto}
         .findus__action{display:flex;min-height:48px;align-items:center;justify-content:space-between;gap:12px;padding:0 15px;border:1.5px solid rgba(255,255,255,.78);border-radius:999px;color:#fff;background:rgba(18,18,18,.3);font-size:12px;font-weight:650;text-align:left;text-decoration:none;transition:background .18s ease,border-color .18s ease,transform .18s ease}
         .findus__action:after{content:"↗";flex:0 0 auto;color:#fff;font-size:17px;font-weight:400}
         .findus__action:hover{transform:translateY(-1px);border-color:#fff;background:rgba(255,255,255,.16)}

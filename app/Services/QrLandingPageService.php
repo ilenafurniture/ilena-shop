@@ -6,7 +6,7 @@ namespace App\Services;
 final class QrLandingPageService
 {
     private const SETTING_KEY = 'qr_find_us_landing_page';
-    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v3';
+    private const CACHE_KEY = 'ilena_qr_find_us_landing_page_v4';
 
     public function get(): array
     {
@@ -84,6 +84,10 @@ final class QrLandingPageService
             'title_en' => 'Find an Ilena store near you',
             'intro_id' => 'Pilih wilayah untuk menemukan showroom, toko, dan partner Ilena.',
             'intro_en' => 'Choose a region to find Ilena showrooms, stores, and partners.',
+            'logo_image' => 'img/logo/ilenabckitam.avif',
+            'background_image' => 'img/find-us/find-us-background.jpg',
+            'background_position' => 'center center',
+            'overlay_opacity' => 68,
             'buttons' => [
                 ['group_id' => 'Jawa Tengah', 'group_en' => 'Central Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejateng.carrd.co/'],
                 ['group_id' => 'Jawa Timur', 'group_en' => 'East Java', 'label_id' => 'Lihat lokasi', 'label_en' => 'Find us', 'url' => 'https://ilenafurniturejatim.carrd.co/'],
@@ -138,13 +142,33 @@ final class QrLandingPageService
             $buttons[] = ['group_id' => $groupId, 'group_en' => $groupEn, 'label_id' => $labelId, 'label_en' => $labelEn, 'url' => $url];
             if (count($buttons) >= 8) break;
         }
+        $position = $input['background_position'] ?? 'center center';
+        if (!is_string($position) || !in_array($position, ['center center', 'center top', 'center bottom', 'left center', 'right center'], true)) {
+            $position = 'center center';
+        }
+        $opacity = $input['overlay_opacity'] ?? 68;
+        if (!is_numeric($opacity)) $opacity = 68;
+
         return [
             'title_id' => $this->plain($input['title_id'] ?? $defaults['title_id'], 90) ?: $defaults['title_id'],
             'title_en' => $this->plain($input['title_en'] ?? $defaults['title_en'], 90) ?: $defaults['title_en'],
             'intro_id' => $this->plain($input['intro_id'] ?? $defaults['intro_id'], 260),
             'intro_en' => $this->plain($input['intro_en'] ?? $defaults['intro_en'], 260),
+            'logo_image' => $this->safeImagePath($input['logo_image'] ?? $defaults['logo_image'], $defaults['logo_image']),
+            'background_image' => $this->safeImagePath($input['background_image'] ?? $defaults['background_image'], $defaults['background_image']),
+            'background_position' => $position,
+            'overlay_opacity' => max(0, min(88, (int) $opacity)),
             'buttons' => $buttons,
         ];
+    }
+
+    private function safeImagePath($raw, string $fallback): string
+    {
+        if (!is_string($raw)) return $fallback;
+        $path = trim($raw);
+        return preg_match('~\Aimg/(?:find-us|logo)/[A-Za-z0-9._-]+\.(?:avif|jpe?g|png|webp)\z~i', $path)
+            ? $path
+            : $fallback;
     }
 
     private function safeUrl($raw): string

@@ -28,8 +28,8 @@
         </section>
     </section>
     <section class="ilena-qr__landing-admin" aria-labelledby="ilenaQrLandingTitle">
-        <div class="ilena-qr__landing-heading"><div><span class="ilena-qr__eyebrow">HALAMAN TUJUAN QR</span><h2 id="ilenaQrLandingTitle">Atur halaman Find Us</h2><p>Pengunjung melihat halaman ini setelah memindai QR. Logo bulat ILENA, foto latar, dan tipografi brand sudah diterapkan; di sini admin mengatur judul, pengantar, serta tombol menuju lokasi, marketplace, atau kontak.</p></div><a href="<?= esc(site_url('find-us'), 'attr'); ?>" target="_blank" rel="noopener">Pratinjau halaman <i class="material-icons" aria-hidden="true">open_in_new</i></a></div>
-        <form action="/admin/qr-generator/landing" method="post" class="ilena-qr__landing-form">
+        <div class="ilena-qr__landing-heading"><div><span class="ilena-qr__eyebrow">HALAMAN TUJUAN QR</span><h2 id="ilenaQrLandingTitle">Atur halaman Find Us</h2><p>Atur identitas visual halaman, konten Indonesia/English, dan semua tautan. Perubahan disimpan tanpa migrasi database.</p></div><a href="<?= esc(site_url('find-us'), 'attr'); ?>" target="_blank" rel="noopener">Pratinjau halaman <i class="material-icons" aria-hidden="true">open_in_new</i></a></div>
+        <form action="/admin/qr-generator/landing" method="post" enctype="multipart/form-data" class="ilena-qr__landing-form">
             <?= csrf_field(); ?>
             <div class="ilena-qr__landing-copy"><label class="ilena-qr__field"><span>Judul · Indonesia</span><input name="title_id" maxlength="90" value="<?= esc($qrLandingConfig['title_id'] ?? 'Temukan Ilena di dekat Anda', 'attr'); ?>" required></label><label class="ilena-qr__field"><span>Judul · English</span><input name="title_en" maxlength="90" value="<?= esc($qrLandingConfig['title_en'] ?? 'Find Ilena near you', 'attr'); ?>" required></label><label class="ilena-qr__field"><span>Pengantar · Indonesia</span><textarea name="intro_id" maxlength="260" rows="3"><?= esc($qrLandingConfig['intro_id'] ?? 'Kunjungi showroom, temukan koleksi favorit, atau hubungi tim kami untuk mendapatkan bantuan.'); ?></textarea></label><label class="ilena-qr__field"><span>Pengantar · English</span><textarea name="intro_en" maxlength="260" rows="3"><?= esc($qrLandingConfig['intro_en'] ?? 'Visit a showroom, explore our collections, or contact our team for help.'); ?></textarea></label></div>
             <div class="ilena-qr__button-editor"><div class="ilena-qr__button-editor-head"><h3>Tombol halaman</h3><span><?= count($qrButtons); ?>/8 aktif</span></div>
@@ -53,3 +53,22 @@
 <script src="<?= base_url('js/qrcode-generator.js'); ?>"></script>
 <script src="<?= base_url('js/ilena-qr-generator.js'); ?>"></script>
 <?= $this->endSection(); ?>
+
+<style>
+.ilena-qr__media-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:16px;border:1px solid var(--q-line);background:#faf9f7}.ilena-qr__media-controls .ilena-qr__field{align-content:start}.ilena-qr__media-reset{display:flex;align-items:center;gap:7px;color:var(--q-muted);font-size:11px;font-weight:600}.ilena-qr__media-reset input{accent-color:var(--q-red)}.ilena-qr__media-controls input[type=file],.ilena-qr__media-controls input[type=number],.ilena-qr__media-controls select{width:100%;min-height:42px;padding:9px 10px;border:1px solid #d9d1cb;border-radius:6px;background:#fff;color:var(--q-ink);font:inherit;font-size:12px}.ilena-qr__current-media{display:block;width:100%;height:130px;object-fit:cover;border:1px solid var(--q-line);background:#eee}.ilena-qr__current-media--logo{width:100px;height:100px;object-fit:contain;border-radius:50%;background:#242120;padding:10px}@media(max-width:680px){.ilena-qr__media-controls{grid-template-columns:1fr}}
+</style>
+
+<script>
+(function () {
+    document.querySelectorAll('input[data-find-us-preview]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            var preview = document.getElementById(input.getAttribute('data-find-us-preview'));
+            if (!file || !preview) return;
+            if (preview.dataset.localPreview) URL.revokeObjectURL(preview.dataset.localPreview);
+            preview.dataset.localPreview = URL.createObjectURL(file);
+            preview.src = preview.dataset.localPreview;
+        });
+    });
+})();
+</script>
