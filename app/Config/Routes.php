@@ -369,6 +369,7 @@ $routes->group('{locale}', ['filter' => 'customerFilter'], static function ($rou
     $routes->get('partner', 'Pages::partner');
     $routes->get('portfolio', 'Pages::portfolio');
     $routes->get('find-us', 'Pages::findUs');
+    $routes->get('find-us/(:segment)', 'Pages::findUsRegion/$1');
     $routes->get('syarat', 'Pages::syarat');
     $routes->get('kebijakan', 'Pages::kebijakan');
     $routes->get('visimisi', 'Pages::visiMisi');
