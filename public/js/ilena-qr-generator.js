@@ -9,6 +9,11 @@
     var backgroundText = document.getElementById('ilenaQrBackgroundText');
     var styleButtons = Array.prototype.slice.call(document.querySelectorAll('[data-qr-style]'));
     var selectedStyle = 'square';
+    var foregroundOpacityInput = document.getElementById('ilenaQrForegroundOpacity');
+    var foregroundOpacityValue = document.getElementById('ilenaQrForegroundOpacityValue');
+    var backgroundOpacityInput = document.getElementById('ilenaQrBackgroundOpacity');
+    var backgroundOpacityValue = document.getElementById('ilenaQrBackgroundOpacityValue');
+    var useLogoInput = document.getElementById('ilenaQrUseLogo');
     var removeLogoBackground = document.getElementById('ilenaQrRemoveLogoBackground');
     var logoSizeInput = document.getElementById('ilenaQrLogoSize');
     var logoSizeValue = document.getElementById('ilenaQrLogoSizeValue');
@@ -56,6 +61,18 @@
     function contrastRatio(foregroundColor, backgroundColor) {
         var a = relativeLuminance(foregroundColor), b = relativeLuminance(backgroundColor);
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    }
+    function compositeColor(foregroundColor, backgroundColor, opacity) {
+        var fg = foregroundColor.slice(1).match(/.{2}/g).map(function (part) { return parseInt(part, 16); });
+        var bg = backgroundColor.slice(1).match(/.{2}/g).map(function (part) { return parseInt(part, 16); });
+        return '#' + fg.map(function (channel, index) {
+            return Math.round(channel * opacity + bg[index] * (1 - opacity)).toString(16).padStart(2, '0');
+        }).join('');
+    }
+    function effectiveContrast(fg, bg, fgOpacity, bgOpacity) {
+        var effectiveBg = compositeColor(bg, '#ffffff', bgOpacity);
+        var effectiveFg = compositeColor(fg, effectiveBg, fgOpacity);
+        return contrastRatio(effectiveFg, effectiveBg);
     }
     function syncColor(picker, text) {
         picker.addEventListener('input', function () { text.value = picker.value; renderIfReady(); });
@@ -132,7 +149,7 @@
     function useLogo(image) {
         activeLogo = prepareLogo(image);
         logoImage.src = activeLogo.toDataURL('image/png');
-        logoPreview.hidden = false;
+        logoPreview.hidden = !useLogoInput.checked;
         if (state) { state.logo = activeLogo; renderIfReady(); }
     }
     function draw() {
@@ -148,8 +165,11 @@
         state.canvasSize = size;
         var canvas = document.createElement('canvas');
         canvas.width = size; canvas.height = size;
-        var ctx = canvas.getContext('2d', { alpha: false });
+        var ctx = canvas.getContext('2d', { alpha: true });
+        ctx.clearRect(0, 0, size, size);
+        ctx.globalAlpha = state.backgroundOpacity;
         ctx.fillStyle = state.bg; ctx.fillRect(0, 0, size, size);
+        ctx.globalAlpha = state.foregroundOpacity;
         ctx.fillStyle = state.fg;
         for (var row = 0; row < modules; row++) for (var col = 0; col < modules; col++) {
             if (qr.isDark(row, col)) {
@@ -165,7 +185,8 @@
             }
         }
         var commit = function () {
-            if (state.logo) {
+            ctx.globalAlpha = 1;
+            if (state.logo && state.useLogo) {
                 var logoSize = Math.floor(size * state.logoSizePercent / 100);
                 var x = Math.floor((size - logoSize) / 2);
                 var center = x + logoSize / 2;
@@ -197,12 +218,16 @@
         try {
             var fg = validColor(foreground.value) || '#242120';
             var bg = validColor(background.value) || '#F7F5F2';
-            if (contrastRatio(fg, bg) < 4.5) {
+            var fgOpacity = Number(foregroundOpacityInput.value) / 100;
+            var bgOpacity = Number(backgroundOpacityInput.value) / 100;
+            if (effectiveContrast(fg, bg, fgOpacity, bgOpacity) < 4.5) {
                 showError('Kontras warna terlalu rendah. Pilih warna QR dan latar yang lebih berbeda (minimal 4,5:1).');
                 pngButton.disabled = true; svgButton.disabled = true;
                 return;
             }
-            state.fg = fg; state.bg = bg; showError(''); draw();
+            state.fg = fg; state.bg = bg;
+            state.foregroundOpacity = fgOpacity; state.backgroundOpacity = bgOpacity;
+            showError(''); draw();
         } catch (e) {
             showError('QR belum dapat dibuat. Periksa panjang tautan dan kombinasi warnanya.');
             pngButton.disabled = true; svgButton.disabled = true;
@@ -225,13 +250,34 @@
                 style: selectedStyle,
                 logoSizePercent: Number(logoSizeInput.value) || 14,
                 logoShape: logoShapeInput.value || 'circle',
-                logoBacking: logoBackingInput.value || 'transparent'
+                logoBacking: logoBackingInput.value || 'transparent',
+                useLogo: useLogoInput.checked,
+                foregroundOpacity: (Number(foregroundOpacityInput.value) || 100) / 100,
+                backgroundOpacity: Number(backgroundOpacityInput.value) / 100
             };
             input.value = url;
             renderIfReady();
         } catch (error) { state = null; showError(error.message || 'QR belum dapat dibuat.'); }
     });
     syncColor(foreground, foregroundText); syncColor(background, backgroundText);
+    function syncOpacity(inputElement, outputElement) {
+        inputElement.addEventListener('input', function () {
+            outputElement.value = inputElement.value + '%';
+            outputElement.textContent = inputElement.value + '%';
+            if (state) renderIfReady();
+        });
+    }
+    syncOpacity(foregroundOpacityInput, foregroundOpacityValue);
+    syncOpacity(backgroundOpacityInput, backgroundOpacityValue);
+    useLogoInput.addEventListener('change', function () {
+        logoInput.disabled = !useLogoInput.checked;
+        logoSizeInput.disabled = !useLogoInput.checked;
+        logoShapeInput.disabled = !useLogoInput.checked;
+        logoBackingInput.disabled = !useLogoInput.checked;
+        removeLogoBackground.disabled = !useLogoInput.checked;
+        logoPreview.hidden = !useLogoInput.checked || !activeLogo;
+        if (state) { state.useLogo = useLogoInput.checked; renderIfReady(); }
+    });
     logoImage.style.borderRadius = '50%';
     styleButtons.forEach(function (button) {
         button.addEventListener('click', function () {
@@ -306,8 +352,8 @@
             else if (!fixed && state.style === 'rounded') shapes.push('<rect x="' + cellX + '" y="' + cellY + '" width="' + scale + '" height="' + scale + '" rx="' + (scale * 0.28) + '"/>');
             else shapes.push('<rect x="' + cellX + '" y="' + cellY + '" width="' + scale + '" height="' + scale + '"/>');
         }
-        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '"><rect width="100%" height="100%" fill="' + state.bg + '"/><g fill="' + state.fg + '">' + shapes.join('') + '</g>';
-        if (state.logo && logoImage.src) {
+        var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" width="' + size + '" height="' + size + '"><rect width="100%" height="100%" fill="' + state.bg + '" fill-opacity="' + state.backgroundOpacity + '"/><g fill="' + state.fg + '" opacity="' + state.foregroundOpacity + '">' + shapes.join('') + '</g>';
+        if (state.logo && state.useLogo && logoImage.src) {
             var logoSize = Math.floor(size * state.logoSizePercent / 100), x = (size - logoSize) / 2;
             var pad = Math.max(2, Math.floor(scale * 0.65));
             var logoCanvas = document.createElement('canvas');
